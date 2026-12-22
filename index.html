@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a"><meta name="apple-mobile-web-app-title" content="Video Review"><meta name="robots" content="noindex"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
+<title>Eyon X Studio · Video Review</title>
+<style>
+:root{--bg:#0a0a0a;--card:#161616;--ink:#f6f4ea;--mut:#9b9a8e;--line:#2b2a24;--acc:#ffc400;--ok:#2fd58a;--bad:#ff5a6e;--warn:#ffc400;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:light){:root{--bg:#fbf8ec;--card:#fff;--ink:#0d0d0d;--mut:#6b6a60;--line:#e7e2cf;--ok:#0e8a56;--warn:#a87000}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;touch-action:pan-x pan-y}
+.wrap{max-width:900px;margin:0 auto;padding:0 14px 90px}
+.hdr{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:10px;padding:12px 0}
+.mark{width:36px;height:36px;border-radius:11px;background:#0d0d0d;display:grid;place-items:center;flex:none}.mark svg{width:22px;height:22px}
+.hdr b{letter-spacing:.06em}.sp{flex:1}
+h1{font-size:26px;margin:6px 0 2px;letter-spacing:-.03em}.sub{color:var(--mut);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:9px 14px;min-height:40px;font:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.btn.acc{background:var(--acc);color:#0d0d0d;border-color:var(--acc)}.btn.sm{min-height:32px;padding:4px 11px;border-radius:10px;font-size:13px}.btn.dng{color:var(--bad)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-block;font-size:12px;padding:2px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.chip.ok{color:var(--ok);border-color:var(--ok)}.chip.warn{color:var(--warn);border-color:var(--warn)}.chip.bad{color:var(--bad);border-color:var(--bad)}
+.filters{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+.f{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 14px;white-space:nowrap;font:inherit;font-weight:600;cursor:pointer}.f.on{background:var(--acc);color:#0d0d0d;border-color:var(--acc)}
+.proj{cursor:pointer}.proj:hover{border-color:var(--acc)}.proj .t{font-weight:700;font-size:16px}.proj small{color:var(--mut)}
+input{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;margin-top:4px}input:focus{outline:2px solid var(--acc);outline-offset:1px}
+label{display:block;color:var(--mut);font-size:13px;margin-top:10px}
+.ov{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:20}.ov.on{display:flex}
+.md{background:var(--card);border-radius:22px 22px 0 0;width:100%;max-width:560px;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);display:flex;flex-direction:column;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+.md .sc{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0;flex:1 1 auto}
+@media(min-width:700px){.ov{align-items:center}.md{border-radius:22px}}
+.s{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+.nt{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.tm{font-family:ui-monospace,Menlo,monospace;color:var(--acc);border:1px solid var(--line);border-radius:7px;padding:1px 7px;font-weight:700}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0d0d0d;color:#fff;border:1px solid var(--acc);padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none;z-index:50;max-width:92vw}#toast.on{opacity:1}
+.empty{text-align:center;color:var(--mut);padding:28px 10px}
+</style></head><body>
+<div class="wrap">
+  <div class="hdr"><span class="mark"><svg viewBox="0 0 64 64"><path d="M19 19l26 26M45 19L19 45" stroke="#ffc400" stroke-width="8" stroke-linecap="round" fill="none"/></svg></span><b>EYON X STUDIO</b><span class="sp"></span><span class="chip" id="st">Not set up</span><button class="btn sm" id="gear">Settings</button></div>
+  <div id="main"></div>
+</div>
+<div class="ov" id="ov"><div class="md" id="md"></div></div><div id="toast"></div>
+<script>
+(function(){
+var KEY="evr_cfg_v1",cfg={url:"",key:""},list=[],cur=null,filter="all",lastR=-1,prev={},timer=null,busy=false;
+try{cfg=Object.assign(cfg,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
+var $=function(s){return document.querySelector(s)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]})}
+function toast(t){var e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove("on")},3200)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}}
+function lab(n){var k=parseInt(String(n).replace(/\D/g,""),10)||1;return k===1?"First draft":"Revision "+(k-1)}
+var ST={IN_PROGRESS:["No sample yet",""],SAMPLE_READY:["Sample ready","warn"],REVISION_REQUESTED:["Client notes","bad"],APPROVED:["Approved","ok"]};
+function setSt(t,c){var e=$("#st");e.textContent=t;e.className="chip "+(c||"")}
+function post(b){return fetch(cfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({key:cfg.key||""},b))}).then(function(r){return r.json()}).then(function(j){if(j&&j.status==="denied"){setSt("Access key needed","bad");throw new Error("The access key is missing or wrong (Settings).")}return j})}
+function getJ(q){return fetch(cfg.url+(cfg.url.indexOf("?")>-1?"&":"?")+q).then(function(r){return r.json()})}
+function wa(p){var d=String(p||"").replace(/\D/g,"");if(d.indexOf("0")===0)d="94"+d.slice(1);return d}
+function link(p,token){return location.href.split("#")[0].replace(/[^\/]*$/,"")+"review.html?u="+encodeURIComponent(cfg.url)+"&p="+encodeURIComponent(p)+"&t="+token}
+function open_(h){$("#md").innerHTML=h;$("#ov").classList.add("on")}
+function close_(){$("#ov").classList.remove("on");cur=null}
+function open(u){var a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()}
+
+/* ---------- list ---------- */
+function load(quiet){
+  if(!cfg.url){render();return Promise.resolve()}
+  if(!quiet)setSt("Loading\u2026","");
+  return getJ("action=projects&key="+encodeURIComponent(cfg.key||"")).then(function(j){
+    if(j.status==="denied"){setSt("Access key needed","bad");list=[];render();return}
+    list=j.projects||[];lastR=j.rrev;setSt("\u25cf Live","ok");
+    list.forEach(function(p){var o=prev[p.projectId];if(o&&quiet){if(p.status==="APPROVED"&&o.status!=="APPROVED")toast(p.title+" was approved by the client");else if(p.fb>o.fb)toast("New client note on "+p.title)}prev[p.projectId]={status:p.status,fb:p.fb}});
+    render();if(cur)refreshPanel();
+    var m=/p=([^&]+)/.exec(location.hash);if(m&&!cur&&!load.deep){load.deep=1;openProject(decodeURIComponent(m[1]))}
+  }).catch(function(){setSt("Offline","bad")})}
+function render(){
+  var m=$("#main");
+  if(!cfg.url){m.innerHTML='<h1>Video Review</h1><p class="sub">Connect this dashboard to your Video Review Google Script.</p><div class="card"><b>First-time setup</b><label>Web app URL<input id="u" placeholder="https://script.google.com/macros/s/\u2026/exec"></label><label>Access key (ACCESS_KEY in Code.gs)<input id="k" type="password" autocomplete="off"></label><div class="row" style="margin-top:14px"><button class="btn acc" id="saveCfg">Save</button></div></div>';$("#saveCfg").onclick=function(){cfg.url=$("#u").value.trim();cfg.key=$("#k").value.trim();save();load()};return}
+  var n=list.filter(function(p){return p.status==="REVISION_REQUESTED"}).length;
+  var fl=[["all","All"],["REVISION_REQUESTED","Client notes"],["SAMPLE_READY","Waiting for client"],["IN_PROGRESS","No sample yet"],["APPROVED","Approved"]];
+  var rows=list.filter(function(p){return filter==="all"||p.status===filter});
+  m.innerHTML='<h1>Video projects</h1><p class="sub">Projects are created and edited in your POS/CRM. They appear here automatically.'+(n?' <b style="color:var(--bad)">'+n+' need your attention.</b>':'')+'</p>'+
+   '<div class="filters">'+fl.map(function(f){return '<button class="f'+(filter===f[0]?" on":"")+'" data-f="'+f[0]+'">'+f[1]+'</button>'}).join("")+'</div>'+
+   (rows.length?rows.map(function(p){var s=ST[p.status]||[p.status,""];return '<div class="card proj" data-p="'+esc(p.projectId)+'"><div class="row" style="justify-content:space-between"><span class="t">'+esc(p.title)+'</span><span class="chip '+s[1]+'">'+(p.status==="REVISION_REQUESTED"?p.fb+" client note"+(p.fb==1?"":"s"):s[0])+'</span></div><small>'+esc(p.clientName)+' \u00b7 '+p.samples+' sample'+(p.samples==1?"":"s")+(p.approvedAt?" \u00b7 approved "+esc(String(p.approvedAt).slice(0,10)):"")+'</small></div>'}).join(""):'<div class="empty">'+(list.length?"Nothing here.":"No video projects yet.<br>In the POS/CRM, create a project and set <b>Video project = Yes</b>.")+'</div>');
+  Array.prototype.forEach.call(m.querySelectorAll("[data-f]"),function(b){b.onclick=function(){filter=b.getAttribute("data-f");render()}});
+  Array.prototype.forEach.call(m.querySelectorAll("[data-p]"),function(c){c.onclick=function(){openProject(c.getAttribute("data-p"))}})}
+
+/* ---------- project panel ---------- */
+function openProject(id){cur=id;open_('<h3 style="margin:0">Loading\u2026</h3>');refreshPanel()}
+function refreshPanel(){
+  if(!cur)return;
+  post({action:"projectState",projectId:cur}).then(function(j){
+    if(j.status!=="success"){open_('<h3>Not found</h3><p class="sub">'+esc(j.message||"")+'</p><div class="row"><button class="btn" data-x="close">Close</button></div>');bindPanel();return}
+    var p=j.project,s=ST[p.state]||[p.state,""],by={};p.feedback.forEach(function(f){(by[f.sampleName]=by[f.sampleName]||[]).push(f)});
+    var lk=link(p.projectId,p.token);
+    var msg='Hi '+(p.clientName||"")+', the video for "'+p.title+'" is ready for your review: '+lk+'\nWatch it, tap "Send note" at the exact moment you want a change, and press Approve when you are happy.';
+    open_('<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="margin:0">'+esc(p.title)+'</h3><small style="color:var(--mut)">'+esc(p.clientName)+(p.clientPhone?" \u00b7 "+esc(p.clientPhone):"")+'</small></div><span class="chip '+s[1]+'">'+(p.state==="REVISION_REQUESTED"?p.feedback.length+" client notes":s[0])+'</span></div>'+
+     '<div class="sc" style="margin-top:12px"><div class="row" style="margin-bottom:10px"><a class="btn" target="_blank" rel="noopener" href="'+esc(p.folderUrl)+'">Open Drive folder</a><button class="btn acc" data-x="scan">Refresh files</button></div>'+
+     '<p class="sub" style="margin:0 0 10px">Upload your rendered videos into the Drive folder, then tap <b>Refresh files</b>. The first video is the First draft, then Revision 1, Revision 2 ...</p>'+
+     (p.final?'<div class="s"><b>Final video, approved'+(p.approvedAt?" on "+esc(String(p.approvedAt).slice(0,10)):"")+'</b><br><a class="btn sm" target="_blank" rel="noopener" href="'+esc(p.final.url)+'">Open final</a> <button class="btn sm" data-x="reopen">Reopen review</button></div>':'')+
+     (p.samples.map(function(x){return '<div class="s"><div class="row" style="justify-content:space-between"><span><b>'+esc(lab(x.name))+'</b><br><small style="color:var(--mut)">'+esc(x.fileName)+'</small></span><span class="row"><a class="btn sm" target="_blank" rel="noopener" href="'+esc(x.url)+'">Watch</a><button class="btn sm" data-x="final" data-s="'+esc(x.sampleId)+'">Set as final</button><button class="btn sm dng" data-x="del" data-s="'+esc(x.sampleId)+'">Delete</button></span></div>'+(by[x.name]||[]).map(function(f){return '<div class="nt"><span class="tm">'+esc(f.time||"general")+'</span> '+esc(f.note)+'</div>'}).join("")+'</div>'}).join("")||(p.final?"":'<p class="sub">No samples yet.</p>'))+
+     '<h4 style="margin:14px 0 6px">Client review link</h4><input readonly value="'+esc(lk)+'" onfocus="this.select()"><div class="row" style="margin-top:8px"><button class="btn sm acc" data-x="wa" data-m="'+esc(msg)+'" data-ph="'+esc(p.clientPhone||"")+'">Send on WhatsApp</button><button class="btn sm" data-x="mail" data-m="'+esc(msg)+'" data-em="'+esc(p.clientEmail||"")+'" data-t="'+esc(p.title)+'">Email</button><button class="btn sm" data-x="copy" data-v="'+esc(lk)+'">Copy link</button></div>'+
+     '<div style="margin-top:18px"><button class="btn sm dng" data-x="rm">Remove from dashboard</button></div></div><div class="row" style="margin-top:12px"><button class="btn" data-x="close">Close</button></div>');
+    bindPanel()
+  }).catch(function(e){open_('<h3>Could not load</h3><p class="sub">'+esc(e.message)+'</p><div class="row"><button class="btn" data-x="close">Close</button></div>');bindPanel()})}
+function confirm_(title,text,yes,fn){open_('<h3>'+title+'</h3><p class="sub">'+text+'</p><div class="row"><button class="btn acc" id="yes">'+yes+'</button><button class="btn" id="no">Cancel</button></div>');$("#yes").onclick=fn;$("#no").onclick=refreshPanel}
+function bindPanel(){
+  Array.prototype.forEach.call($("#md").querySelectorAll("[data-x]"),function(b){b.onclick=function(){act(b)}})}
+function act(b){
+  var x=b.getAttribute("data-x"),id=cur;
+  if(x==="close")return close_();
+  if(x==="scan"){toast("Checking the Drive folder\u2026");return post({action:"scan",projectId:id}).then(function(j){toast(j.added?j.added+" new video"+(j.added>1?"s":"")+" added":"No new videos found. Upload to the Drive folder first.");load(true)}).catch(function(e){toast(e.message)})}
+  if(x==="copy"){var v=b.getAttribute("data-v");return(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(function(){toast("Review link copied")}).catch(function(){toast("Select the link and copy it")})}
+  if(x==="wa")return open("https://wa.me/"+wa(b.getAttribute("data-ph"))+"?text="+encodeURIComponent(b.getAttribute("data-m")));
+  if(x==="mail")return open("mailto:"+b.getAttribute("data-em")+"?subject="+encodeURIComponent("Video review: "+b.getAttribute("data-t"))+"&body="+encodeURIComponent(b.getAttribute("data-m")));
+  if(x==="reopen")return post({action:"reopen",projectId:id}).then(function(){load(true)}).catch(function(e){toast(e.message)});
+  var sid=b.getAttribute("data-s");
+  if(x==="del")return confirm_("Delete this sample?","The video is removed from Google Drive and the client can no longer see it.","Yes, delete",function(){post({action:"deleteSample",projectId:id,sampleId:sid}).then(function(j){toast(j.method==="trashed"?"Moved to Drive Trash (enable the Drive API service in Apps Script to delete permanently)":"Deleted from Drive");load(true)}).catch(function(e){toast(e.message)})});
+  if(x==="final")return confirm_("Use this as the final video?","It is kept in Drive and every other sample of this project is deleted from Drive. No invoice is created by this button (only the client's approval does that).","Yes, keep only this",function(){toast("Cleaning up Drive\u2026");post({action:"setFinal",projectId:id,sampleId:sid}).then(function(j){toast("Final saved. "+(j.removed||0)+" other video(s) removed"+(j.method==="trashed"?" (moved to Drive Trash)":""));load(true)}).catch(function(e){toast(e.message)})});
+  if(x==="rm")return confirm_("Remove from the dashboard?","Only the dashboard entry is removed. The Drive folder and its files are NOT deleted. The client link stops working.","Yes, remove",function(){post({action:"projectDelete",projectId:id}).then(function(){close_();load(true)}).catch(function(e){toast(e.message)})})}
+
+/* ---------- settings + polling ---------- */
+$("#gear").onclick=function(){open_('<h3 style="margin:0 0 6px">Settings</h3><label>Web app URL<input id="u" value="'+esc(cfg.url)+'"></label><label>Access key<input id="k" type="password" value="'+esc(cfg.key)+'" autocomplete="off"></label><div class="row" style="margin-top:14px"><button class="btn acc" id="sv">Save</button><button class="btn" data-x="close">Close</button></div>');$("#sv").onclick=function(){cfg.url=$("#u").value.trim();cfg.key=$("#k").value.trim();save();close_();load.deep=0;load()};bindPanel()};
+$("#ov").onclick=function(e){if(e.target.id==="ov")close_()};
+document.addEventListener("keydown",function(e){if(e.key==="Escape")close_()});
+function poll(){if(!cfg.url||document.hidden||busy)return;busy=true;getJ("rev=1").then(function(j){busy=false;if(j.rrev!==undefined&&j.rrev!==lastR)load(true);else setSt("\u25cf Live","ok")}).catch(function(){busy=false;setSt("Offline","bad")})}
+setInterval(poll,30000);document.addEventListener("visibilitychange",function(){if(!document.hidden)poll()});
+["gesturestart","gesturechange","gestureend"].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault()})});
+render();load();
+})();
+</script></body></html>

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Video review · Eyon X Studio</title>
+<style>
+:root{--bg:#0a0a0a;--card:#161616;--ink:#f6f4ea;--mut:#9b9a8e;--line:#2b2a24;--acc:#ffc400;--ok:#2fd58a;--bad:#ff5a6e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:16px 14px 80px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.08em;margin-bottom:14px}
+.brand i{width:34px;height:34px;border-radius:10px;background:#0d0d0d;border:1px solid var(--line);display:grid;place-items:center}
+.brand svg{width:22px;height:22px}
+h1{font-size:22px;margin:0 0 4px;letter-spacing:-.02em}.sub{color:var(--mut);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+video,iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000;display:block}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;white-space:nowrap;font-weight:600;cursor:pointer}
+.tab.on{background:var(--acc);color:#0d0d0d;border-color:var(--acc)}
+label{display:block;color:var(--mut);font-size:13px;margin-top:10px}
+input,textarea{width:100%;background:#0d0d0d;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;font-size:16px;margin-top:4px}
+input:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
+textarea{min-height:90px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button.btn{border:0;border-radius:12px;padding:12px 18px;font-weight:700;font-size:15px;cursor:pointer;min-height:44px}
+.pri{background:var(--acc);color:#0d0d0d}.ok{background:var(--ok);color:#06231a}.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.chip{display:inline-block;font-family:ui-monospace,Menlo,monospace;background:#0d0d0d;border:1px solid var(--line);color:var(--acc);border-radius:8px;padding:2px 8px;font-weight:700;cursor:pointer}
+.note{padding:10px 0;border-top:1px solid var(--line)}.note:first-child{border:0}
+.msg{margin-top:10px;font-weight:600}.good{color:var(--ok)}.err{color:var(--bad)}
+.badge{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:12px;color:var(--mut)}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:18px;z-index:9}.modal.on{display:flex}
+.modal .box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;max-width:420px;width:100%}
+.hint{color:var(--mut);font-size:13px}
+</style></head><body>
+<div class="wrap" id="app"><p class="sub">Loading…</p></div>
+<div class="modal" id="md"><div class="box" id="mb"></div></div>
+<script>
+(function(){
+var q=new URLSearchParams(location.search),U=q.get("u"),P=q.get("p"),T=q.get("t");
+var app=document.getElementById("app"),D=null,cur=null,mode="video",busy=false,timeTouched=false;
+var logo='<i><svg viewBox="0 0 64 64"><path d="M19 19l26 26M45 19L19 45" stroke="#ffc400" stroke-width="8" stroke-linecap="round"/></svg></i>';
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]})}
+function head(){return '<div class="brand">'+logo+'<span>EYON X STUDIO</span></div>'}
+function fail(m){app.innerHTML=head()+'<div class="card"><b>'+esc(m)+'</b><p class="sub">Please ask Eyon X Studio to send the review link again.</p></div>'}
+function get(){return fetch(U+(U.indexOf("?")>-1?"&":"?")+"action=reviewGet&p="+encodeURIComponent(P)+"&t="+encodeURIComponent(T)).then(function(r){return r.json()})}
+function post(o){return fetch(U,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o)}).then(function(r){return r.json()})}
+function load(keep){return get().then(function(j){
+  if(!j||j.status!=="success"){fail("This review link is not valid or has expired.");return}
+  D=j;if(!keep||!cur||!j.samples.some(function(s){return s.name===cur}))cur=j.samples.length?j.samples[j.samples.length-1].name:null;
+  render()}).catch(function(){fail("Could not reach the studio. Check your internet and reload.")})}
+function direct(id){return "https://drive.usercontent.google.com/download?id="+id+"&export=download&confirm=t"}
+function preview(id){return "https://drive.google.com/file/d/"+id+"/preview"}
+function lab(n){var k=parseInt(String(n).replace(/\D/g,""),10)||1;return k===1?"First draft":"Revision "+(k-1)}
+function mmss(s){s=Math.floor(s||0);var m=Math.floor(s/60),x=s%60;return (m<10?"0":"")+m+":"+(x<10?"0":"")+x}
+function toSec(t){var p=String(t).split(":").map(Number);if(p.some(isNaN))return null;return p.length===3?p[0]*3600+p[1]*60+p[2]:p.length===2?p[0]*60+p[1]:null}
+function player(id){
+  if(mode==="video")return '<video id="v" controls playsinline preload="metadata" src="'+direct(id)+'"></video>';
+  return '<iframe src="'+preview(id)+'" allow="autoplay; fullscreen" allowfullscreen></iframe><p class="hint">Watch the video, then type the time (for example 00:24) where you want the change.</p>'}
+function render(){
+  var h=head()+'<h1>'+esc(D.title)+'</h1>';
+  if(D.state==="APPROVED"){
+    h+='<p class="sub">This video has been approved. Thank you!</p><div class="card">'+(D.finalFileId?'<iframe src="'+preview(D.finalFileId)+'" allowfullscreen></iframe><div class="row" style="margin-top:12px"><a href="https://drive.google.com/uc?export=download&id='+esc(D.finalFileId)+'"><button class="btn pri">Download final video</button></a></div>':'')+'</div>';
+    app.innerHTML=h;return}
+  if(!D.samples.length){app.innerHTML=h+'<div class="card"><b>The sample is not ready yet.</b><p class="sub">Eyon X Studio will send you a message when it is uploaded.</p><button class="btn ghost" onclick="location.reload()">Reload</button></div>';return}
+  var s=D.samples.filter(function(x){return x.name===cur})[0]||D.samples[D.samples.length-1];cur=s.name;
+  h+='<p class="sub">Watch the video. Add a note at the exact moment you want a change. When you are happy, approve it.</p>';
+  if(D.samples.length>1)h+='<div class="tabs">'+D.samples.map(function(x){return '<button class="tab'+(x.name===cur?" on":"")+'" data-tab="'+esc(x.name)+'">'+esc(lab(x.name))+'</button>'}).join("")+'</div>';
+  h+='<div id="pl">'+player(s.fileId)+'</div>';
+  h+='<div class="card"><b>Add a note</b> <span class="badge" id="cnt"></span><label>Time in the video<input id="tm" value="00:00" inputmode="numeric" placeholder="mm:ss"></label><label>What should change?<textarea id="nt" placeholder="For example: make the logo a bit bigger here"></textarea></label><div class="row" style="margin-top:12px"><button class="btn pri" id="send">Send note</button></div><div class="msg" id="out"></div></div>';
+  var notes=D.feedback.filter(function(f){return f.sampleName===cur});
+  h+='<div class="card"><b>Your notes on '+esc(lab(cur))+'</b>'+(notes.length?notes.map(function(f){return '<div class="note"><span class="chip" data-seek="'+esc(f.time)+'">'+esc(f.time||"general")+'</span> '+esc(f.note)+'</div>'}).join(""):'<p class="hint">No notes yet.</p>')+'</div>';
+  h+='<div class="card"><b>Happy with the '+esc(lab(cur)).toLowerCase()+'?</b><p class="sub">Approving makes this the final video. The other samples are deleted.</p><button class="btn ok" id="appr">Approve this video</button></div>';
+  app.innerHTML=h;bind()}
+function bind(){
+  var v=document.getElementById("v"),tm=document.getElementById("tm"),nt=document.getElementById("nt");timeTouched=false;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"),function(b){b.onclick=function(){cur=b.getAttribute("data-tab");render()}});
+  if(v){
+    v.addEventListener("timeupdate",function(){if(!timeTouched)tm.value=mmss(v.currentTime)});
+    nt.addEventListener("focus",function(){v.pause();tm.value=mmss(v.currentTime);timeTouched=true});
+    var fell=false;function fb(){if(fell)return;fell=true;mode="frame";document.getElementById("pl").innerHTML=player(D.samples.filter(function(x){return x.name===cur})[0].fileId)}
+    v.addEventListener("error",fb);setTimeout(function(){if(v.readyState===0)fb()},9000)}
+  tm.addEventListener("input",function(){timeTouched=true});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-seek]"),function(c){c.onclick=function(){var sec=toSec(c.getAttribute("data-seek"));if(v&&sec!=null){v.currentTime=sec;v.play()}}});
+  document.getElementById("send").onclick=sendNote;
+  document.getElementById("appr").onclick=confirmApprove}
+function say(t,ok){var o=document.getElementById("out");if(o){o.className="msg "+(ok?"good":"err");o.textContent=t}}
+function sendNote(){
+  if(busy)return;var tm=document.getElementById("tm").value.trim(),nt=document.getElementById("nt").value.trim();
+  if(!nt){say("Please write what should change.",false);return}
+  if(tm&&toSec(tm)==null){say("Write the time like 00:24 (minutes:seconds).",false);return}
+  busy=true;var b=document.getElementById("send");b.disabled=true;b.textContent="Sending…";
+  post({action:"reviewFeedback",projectId:P,token:T,sampleName:cur,time:tm,note:nt}).then(function(j){
+    busy=false;if(j&&j.status==="success"){return load(true).then(function(){say("Note sent to Eyon X Studio. Thank you!",true)})}
+    b.disabled=false;b.textContent="Send note";say((j&&j.message)||"Could not send. Try again.",false)
+  }).catch(function(){busy=false;b.disabled=false;b.textContent="Send note";say("No connection. Try again.",false)})}
+function confirmApprove(){
+  var m=document.getElementById("md"),b=document.getElementById("mb");
+  b.innerHTML='<h3 style="margin:0 0 8px">Approve the '+esc(lab(cur)).toLowerCase()+' as the final video?</h3><p class="sub">All other samples will be deleted. This cannot be undone.</p><div class="row"><button class="btn ok" id="yes">Yes, approve</button><button class="btn ghost" id="no">Not yet</button></div><div class="msg" id="mo"></div>';
+  m.classList.add("on");document.getElementById("no").onclick=function(){m.classList.remove("on")};
+  document.getElementById("yes").onclick=function(){
+    var y=this;y.disabled=true;y.textContent="Approving…";
+    post({action:"reviewApprove",projectId:P,token:T,sampleName:cur}).then(function(j){
+      if(j&&j.status==="success"){m.classList.remove("on");load(false)}
+      else{y.disabled=false;y.textContent="Yes, approve";var o=document.getElementById("mo");o.className="msg err";o.textContent=(j&&j.message)||"Could not approve. Try again."}
+    }).catch(function(){y.disabled=false;y.textContent="Yes, approve";var o=document.getElementById("mo");o.className="msg err";o.textContent="No connection. Try again."})}}
+if(!U||!P||!T){fail("This review link is incomplete.")}else{load(false)}
+})();
+</script></body></html>
