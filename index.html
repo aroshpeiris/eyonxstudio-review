@@ -89,7 +89,7 @@ function refreshPanel(){
     var lk=link(p.projectId,p.token);
     var msg='Hi '+(p.clientName||"")+', the video for "'+p.title+'" is ready for your review: '+lk+'\nWatch it, tap "Send note" at the exact moment you want a change, and press Approve when you are happy.';
     open_('<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="margin:0">'+esc(p.title)+'</h3><small style="color:var(--mut)">'+esc(p.clientName)+(p.clientPhone?" \u00b7 "+esc(p.clientPhone):"")+'</small></div><span class="chip '+s[1]+'">'+(p.state==="REVISION_REQUESTED"?p.feedback.length+" client notes":s[0])+'</span></div>'+
-     '<div class="sc" style="margin-top:12px"><div class="row" style="margin-bottom:10px"><a class="btn" target="_blank" rel="noopener" href="'+esc(p.folderUrl)+'">Open Drive folder</a><button class="btn acc" data-x="scan">Refresh files</button></div>'+
+     '<div class="sc" style="margin-top:12px"><div class="row" style="margin-bottom:10px"><a class="btn" target="_blank" rel="noopener" href="'+esc(p.folderUrl)+'">Open Drive folder</a><button class="btn acc" data-x="scan">Refresh files</button><label class="btn acc">Upload video<input type="file" accept="video/*" hidden></label><span class="chip" id="upst" style="display:none"></span></div>'+
      '<p class="sub" style="margin:0 0 10px">Upload your rendered videos into the Drive folder, then tap <b>Refresh files</b>. The first video is the First draft, then Revision 1, Revision 2 ...</p>'+
      (p.final?'<div class="s"><b>Final video, approved'+(p.approvedAt?" on "+esc(String(p.approvedAt).slice(0,10)):"")+'</b><br><a class="btn sm" target="_blank" rel="noopener" href="'+esc(p.final.url)+'">Open final</a> <button class="btn sm" data-x="reopen">Reopen review</button></div>':'')+
      (p.samples.map(function(x){return '<div class="s"><div class="row" style="justify-content:space-between"><span><b>'+esc(lab(x.name))+'</b><br><small style="color:var(--mut)">'+esc(x.fileName)+'</small></span><span class="row"><a class="btn sm" target="_blank" rel="noopener" href="'+esc(x.url)+'">Watch</a><button class="btn sm" data-x="final" data-s="'+esc(x.sampleId)+'">Set as final</button><button class="btn sm dng" data-x="del" data-s="'+esc(x.sampleId)+'">Delete</button></span></div>'+(by[x.name]||[]).map(function(f){return '<div class="nt"><span class="tm">'+esc(f.time||"general")+'</span> '+esc(f.note)+'</div>'}).join("")+'</div>'}).join("")||(p.final?"":'<p class="sub">No samples yet.</p>'))+
@@ -98,7 +98,17 @@ function refreshPanel(){
     bindPanel()
   }).catch(function(e){open_('<h3>Could not load</h3><p class="sub">'+esc(e.message)+'</p><div class="row"><button class="btn" data-x="close">Close</button></div>');bindPanel()})}
 function confirm_(title,text,yes,fn){open_('<h3>'+title+'</h3><p class="sub">'+text+'</p><div class="row"><button class="btn acc" id="yes">'+yes+'</button><button class="btn" id="no">Cancel</button></div>');$("#yes").onclick=fn;$("#no").onclick=refreshPanel}
+function upload(file){
+  if(!file)return;var id=cur;function say(t){var e=$("#upst");if(e){e.style.display=t?"":"none";e.textContent=t||""}}
+  say("Starting\u2026");
+  post({action:"uploadStart",projectId:id,name:file.name,type:file.type||"video/mp4",size:file.size,origin:location.origin}).then(function(j){
+    if(j.status!=="success")throw new Error(j.message||"Could not start the upload");
+    return new Promise(function(ok,no){var x=new XMLHttpRequest();x.open("PUT",j.url);x.setRequestHeader("Content-Type",file.type||"video/mp4");
+      x.upload.onprogress=function(e){if(e.lengthComputable)say("Uploading "+Math.round(e.loaded/e.total*100)+"%")};
+      x.onload=function(){x.status<300?ok():no(new Error("Upload failed ("+x.status+")"))};x.onerror=function(){no(new Error("Upload failed. Check your connection."))};x.send(file)})
+  }).then(function(){say("Adding\u2026");return post({action:"scan",projectId:id})}).then(function(){toast("Video uploaded");load(true)}).catch(function(e){say("");toast(e.message)})}
 function bindPanel(){
+  var fi=$("#md").querySelector("input[type=file]");if(fi)fi.onchange=function(){upload(fi.files[0])};
   Array.prototype.forEach.call($("#md").querySelectorAll("[data-x]"),function(b){b.onclick=function(){act(b)}})}
 function act(b){
   var x=b.getAttribute("data-x"),id=cur;
