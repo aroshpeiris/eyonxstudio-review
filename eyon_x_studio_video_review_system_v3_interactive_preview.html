@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eyon X Studio · Video Review System v3 Live Preview</title>
+<style>
+  :root {
+    --bg: #050507;
+    --surface: #0e0e12;
+    --card: #131318;
+    --card-hi: #191921;
+    --ink: #f7f6f0;
+    --mut: #8e8d84;
+    --line: rgba(255,255,255,0.08);
+    --line-hi: rgba(255,255,255,0.16);
+    --acc: #ffbe0b;
+    --acc-soft: rgba(255,190,11,0.14);
+    --ok: #22c55e;
+    --ok-soft: rgba(34,197,94,0.14);
+    --bad: #fb7185;
+    --bad-soft: rgba(251,113,133,0.14);
+    --warn: #ffbe0b;
+    --r: 18px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background:
+      radial-gradient(900px 500px at 85% -100px, rgba(255,190,11,0.10), transparent 65%),
+      radial-gradient(700px 420px at 10% -60px, rgba(34,197,94,0.07), transparent 60%),
+      var(--bg);
+    color: var(--ink);
+    font: 15px/1.48 system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+    overflow-x: clip;
+  }
+
+  /* Top-level Floating Preview Bar */
+  .preview-bar-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    display: flex;
+    justify-content: center;
+    padding: 10px 14px 4px;
+    background: linear-gradient(to bottom, rgba(5,5,7,0.92), rgba(5,5,7,0));
+    pointer-events: none;
+  }
+  .preview-bar {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px;
+    background: rgba(19,19,24,0.88);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--line-hi);
+    border-radius: 999px;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.65);
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .preview-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--mut);
+    padding: 0 10px 0 12px;
+    white-space: nowrap;
+  }
+  .pv-btn {
+    border: 0;
+    background: transparent;
+    color: var(--mut);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: 0.16s ease;
+  }
+  .pv-btn:hover { color: var(--ink); }
+  .pv-btn.on {
+    background: var(--acc);
+    color: #09090b;
+    box-shadow: 0 2px 12px rgba(255,190,11,0.3);
+  }
+
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 12px 16px 86px; }
+  .view { display: none; }
+  .view.on { display: block; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Shared Glassmorphic Header */
+  .hdr {
+    position: sticky;
+    top: 58px;
+    z-index: 15;
+    background: rgba(14,14,18,0.82);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    margin-bottom: 20px;
+  }
+  .mark {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: #09090c; border: 1px solid var(--line-hi);
+    display: grid; place-items: center; flex: none;
+  }
+  .mark svg { width: 19px; height: 19px; }
+  .ht b { display: block; font-size: 13px; letter-spacing: 0.08em; line-height: 1.1; }
+  .ht small { font-size: 11px; color: var(--mut); }
+  .sp { flex: 1; }
+
+  h1 { font-size: clamp(23px, 3vw, 31px); margin: 0 0 4px; letter-spacing: -0.03em; line-height: 1.15; }
+  .sub { color: var(--mut); margin: 0; font-size: 14px; }
+
+  /* Chips & Badges */
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 12px; font-weight: 600;
+    padding: 4px 11px; border-radius: 999px;
+    border: 1px solid var(--line-hi); background: var(--card); color: var(--mut);
+    white-space: nowrap;
+  }
+  .chip.ok { color: var(--ok); border-color: rgba(34,197,94,0.45); background: var(--ok-soft); }
+  .chip.warn, .chip.acc { color: var(--acc); border-color: rgba(255,190,11,0.45); background: var(--acc-soft); }
+  .chip.bad { color: var(--bad); border-color: rgba(251,113,133,0.45); background: var(--bad-soft); }
+
+  /* Buttons */
+  .btn {
+    border: 1px solid var(--line-hi); background: var(--card-hi); color: var(--ink);
+    border-radius: 12px; padding: 10px 16px; min-height: 42px;
+    font: inherit; font-size: 13.5px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    text-decoration: none; transition: 0.14s ease;
+  }
+  .btn:hover { border-color: var(--acc); }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn.acc, .btn.pri { background: var(--acc); color: #09090b; border-color: var(--acc); }
+  .btn.ok { background: var(--ok); color: #041d0f; border-color: var(--ok); }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line-hi); }
+  .btn.ghost:hover { border-color: var(--acc); color: var(--acc); }
+  .btn.sm { min-height: 33px; padding: 5px 12px; font-size: 12.5px; border-radius: 9px; }
+  .btn.dng { color: var(--bad); border-color: rgba(251,113,133,0.35); background: var(--bad-soft); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  /* Admin KPIs */
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin: 16px 0 18px; }
+  @media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+  .kpi b { display: block; font-size: 27px; letter-spacing: -0.03em; line-height: 1.1; margin-bottom: 2px; }
+  .kpi span { font-size: 12px; color: var(--mut); font-weight: 600; }
+  .kpi.bad b { color: var(--bad); }
+  .kpi.warn b { color: var(--warn); }
+  .kpi.ok b { color: var(--ok); }
+
+  /* Filter & Search Bar */
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .filters, .tabs {
+    display: flex; gap: 6px; padding: 4px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+    overflow-x: auto; max-width: 100%;
+  }
+  .f, .tab {
+    border: 0; background: transparent; color: var(--mut);
+    border-radius: 999px; padding: 7px 14px;
+    font: inherit; font-size: 13px; font-weight: 600;
+    white-space: nowrap; cursor: pointer; transition: 0.16s ease;
+  }
+  .f:hover, .tab:hover { color: var(--ink); }
+  .f.on, .tab.on { background: var(--acc); color: #09090b; }
+
+  .search { width: 250px; max-width: 100%; padding: 9px 14px; border-radius: 999px; font-size: 14px; margin: 0; }
+
+  /* Cards & Grids */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+  @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--r); padding: 18px;
+    transition: border-color 0.14s ease, transform 0.14s ease;
+  }
+  .card + .card { margin-top: 14px; }
+  .proj { cursor: pointer; display: flex; flex-direction: column; gap: 10px; }
+  .proj:hover { border-color: var(--acc); transform: translateY(-1px); }
+  .proj .t { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .proj small { color: var(--mut); font-size: 13px; }
+  .pfoot {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 10px; border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--mut);
+  }
+
+  /* Client 2-col Studio Layout */
+  .hero {
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: 14px; margin-bottom: 18px;
+  }
+  .studio-layout { display: grid; grid-template-columns: 1.6fr 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 920px) { .studio-layout { grid-template-columns: 1fr; } }
+  .card-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .card-hd h3 { margin: 0; font-size: 15px; letter-spacing: -0.01em; }
+
+  /* Interactive Mock Video Player */
+  .player {
+    background: #000;
+    border: 1px solid var(--line-hi);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.58);
+  }
+  .screen {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background:
+      radial-gradient(circle at 30% 30%, rgba(255,190,11,0.18), transparent 55%),
+      radial-gradient(circle at 75% 70%, rgba(34,197,94,0.14), transparent 50%),
+      linear-gradient(135deg, #0b0b10 0%, #14141d 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+    user-select: none;
+  }
+  .screen-grid {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+  .screen-content {
+    position: relative; z-index: 2;
+    text-align: center; padding: 20px;
+  }
+  .screen-tag {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+    color: var(--acc); background: rgba(0,0,0,0.55);
+    border: 1px solid rgba(255,190,11,0.35);
+    padding: 4px 10px; border-radius: 999px; margin-bottom: 12px;
+  }
+  .play-big {
+    width: 68px; height: 68px; border-radius: 50%;
+    background: rgba(255,190,11,0.92); color: #09090b;
+    display: grid; place-items: center; margin: 0 auto 12px;
+    box-shadow: 0 10px 34px rgba(255,190,11,0.35);
+    transition: transform 0.16s ease;
+  }
+  .screen:hover .play-big { transform: scale(1.06); }
+  .screen-title { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+  .screen-sub { font-size: 12.5px; color: var(--mut); margin-top: 4px; }
+
+  .controls {
+    background: rgba(10,10,14,0.96);
+    padding: 10px 14px 12px;
+    border-top: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .scrubber {
+    width: 100%;
+    accent-color: var(--acc);
+    cursor: pointer;
+    height: 6px;
+    margin: 0;
+  }
+  .ctrl-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .time-readout {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px; color: var(--ink); font-weight: 700;
+  }
+  .time-readout span { color: var(--mut); font-weight: 500; }
+  .pbar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    padding: 9px 14px; background: var(--surface); border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--mut);
+  }
+
+  /* Forms */
+  label {
+    display: block; font-size: 11.5px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--mut); margin-top: 12px;
+  }
+  input, textarea {
+    width: 100%; background: var(--surface); color: var(--ink);
+    border: 1px solid var(--line-hi); border-radius: 12px;
+    padding: 10px 13px; font: inherit; font-size: 14.5px;
+  }
+  input:focus, textarea:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-soft); }
+  textarea { min-height: 88px; resize: vertical; margin-top: 6px; }
+  .trow { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+  #tm {
+    width: 106px; flex: none; text-align: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 700; color: var(--acc);
+  }
+
+  /* Notes */
+  .notes { max-height: 310px; overflow-y: auto; padding-right: 4px; }
+  .note { display: flex; gap: 10px; align-items: flex-start; padding: 11px 0; border-top: 1px solid var(--line); }
+  .note:first-child { border-top: 0; padding-top: 2px; }
+  .tchip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--acc-soft); border: 1px solid rgba(255,190,11,0.35);
+    color: var(--acc); border-radius: 8px; padding: 3px 9px;
+    font-size: 12px; font-weight: 700; cursor: pointer; flex: none;
+    transition: 0.14s ease;
+  }
+  .tchip:hover { background: var(--acc); color: #09090b; }
+
+  .approve {
+    background: linear-gradient(155deg, rgba(34,197,94,0.12), var(--card) 58%);
+    border-color: rgba(34,197,94,0.38);
+  }
+  .msg { margin-top: 10px; font-size: 13px; font-weight: 600; min-height: 18px; }
+  .good { color: var(--ok); }
+  .err { color: var(--bad); }
+  .hint { color: var(--mut); font-size: 13px; margin: 4px 0 0; }
+
+  /* Modal / Drawer */
+  .ov {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.74); backdrop-filter: blur(8px);
+    display: none; align-items: flex-end; justify-content: center; padding: 0; z-index: 80;
+  }
+  .ov.on { display: flex; }
+  .md {
+    background: var(--card); border: 1px solid var(--line-hi);
+    border-radius: 24px 24px 0 0; width: 100%; max-width: 660px; max-height: 90dvh;
+    display: flex; flex-direction: column; padding: 20px;
+    box-shadow: 0 28px 70px rgba(0,0,0,0.7);
+  }
+  .md .sc { overflow-y: auto; padding-right: 4px; flex: 1 1 auto; }
+  @media (min-width: 720px) { .ov { align-items: center; padding: 18px; } .md { border-radius: 24px; } }
+
+  .s { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 13px; margin-bottom: 10px; }
+  .s.final { border-color: rgba(34,197,94,0.45); background: var(--ok-soft); }
+  .nt { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 13.5px; display: flex; gap: 8px; align-items: flex-start; }
+  .share { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-top: 14px; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    background: #111116; color: #fff; border: 1px solid var(--acc);
+    padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    opacity: 0; transition: 0.25s; pointer-events: none; z-index: 100;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5); max-width: 92vw;
+  }
+  #toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- Floating Preview Switcher -->
+<div class="preview-bar-wrap">
+  <div class="preview-bar">
+    <span class="preview-label">v3 Live Preview</span>
+    <button class="pv-btn on" id="sw-admin">Admin Dashboard (index-v3.html)</button>
+    <button class="pv-btn" id="sw-client">Client Review Portal (review-v3.html)</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <!-- ================= ADMIN DASHBOARD VIEW ================= -->
+  <section class="view on" id="view-admin">
+    <div class="hdr">
+      <span class="mark"><svg viewBox="0 0 64 64"><path d="M19 19l26 26M45 19L19 45" stroke="#ffbe0b" stroke-width="8" stroke-linecap="round" fill="none"/></svg></span>
+      <div class="ht"><b>EYON X STUDIO</b><small>Video Review Admin</small></div>
+      <span class="sp"></span>
+      <span class="chip ok">● Live (Preview)</span>
+      <button class="btn sm" id="btn-settings">Settings</button>
+    </div>
+
+    <h1>Video projects</h1>
+    <p class="sub">Synced with your POS/CRM. Manage drafts, client links, quotations, and final approvals.</p>
+
+    <div class="kpis" id="admin-kpis"></div>
+
+    <div class="bar">
+      <div class="filters" id="admin-filters"></div>
+      <input class="search" id="admin-search" placeholder="Search project or client…">
+    </div>
+
+    <div class="grid-2" id="admin-grid"></div>
+  </section>
+
+  <!-- ================= CLIENT REVIEW PORTAL VIEW ================= -->
+  <section class="view" id="view-client">
+    <div class="hdr">
+      <span class="mark"><svg viewBox="0 0 64 64"><path d="M19 19l26 26M45 19L19 45" stroke="#ffbe0b" stroke-width="8" stroke-linecap="round" fill="none"/></svg></span>
+      <div class="ht"><b>EYON X STUDIO</b><small>Client Video Review</small></div>
+      <span class="sp"></span>
+      <span class="chip acc" id="client-status-chip">In review</span>
+    </div>
+
+    <div class="hero">
+      <div>
+        <h1>Brand Promo Film Q4</h1>
+        <p class="sub">Watch the draft, leave timestamped notes, or approve when ready.</p>
+      </div>
+      <div class="tabs" id="client-tabs"></div>
+    </div>
+
+    <div id="client-body"></div>
+  </section>
+</div>
+
+<!-- Shared Modal / Drawer -->
+<div class="ov" id="ov"><div class="md" id="md"></div></div>
+<div id="toast"></div>
+
+<script>
+(function(){
+  /* ---------------- Mock State ---------------- */
+  var PROJECTS = [
+    {
+      projectId: "VID-2026-041",
+      title: "Brand Promo Film Q4",
+      clientName: "Amaya Media",
+      clientPhone: "0771234567",
+      clientEmail: "hello@amayamedia.lk",
+      quotationId: "QT-2026-108",
+      status: "REVISION_REQUESTED",
+      samples: 2,
+      approvedAt: "",
+      approvedBy: "",
+      lockDownload: true,
+      sync: "Pending approval",
+      items: [
+        {
+          name: "First draft",
+          fileName: "amaya_promo_v1.mp4",
+          addedAt: "2026-12-26",
+          status: "Changes Requested",
+          notes: [
+            { time: "00:14", note: "Make the opening logo reveal slightly bigger and hold 1s longer." },
+            { time: "00:42", note: "Lower background music volume under the voiceover." }
+          ]
+        },
+        {
+          name: "Revision 1",
+          fileName: "amaya_promo_rev1.mp4",
+          addedAt: "2026-12-29",
+          status: "Under Review",
+          notes: [
+            { time: "00:28", note: "Color grade looks crisp! Just tighten the transition into the CTA." }
+          ]
+        }
+      ]
+    },
+    {
+      projectId: "VID-2026-042",
+      title: "Product Launch Reel",
+      clientName: "Lanka Roasters",
+      clientPhone: "0714567890",
+      clientEmail: "brand@lankaroasters.lk",
+      quotationId: "QT-2026-112",
+      status: "SAMPLE_READY",
+      samples: 1,
+      approvedAt: "",
+      approvedBy: "",
+      lockDownload: true,
+      sync: "Waiting on client",
+      items: [
+        {
+          name: "First draft",
+          fileName: "roasters_reel_v1.mp4",
+          addedAt: "2026-12-28",
+          status: "Under Review",
+          notes: []
+        }
+      ]
+    },
+    {
+      projectId: "VID-2026-043",
+      title: "Event Highlight Cut",
+      clientName: "Grand Bolgoda",
+      clientPhone: "0779876543",
+      clientEmail: "events@grandbolgoda.lk",
+      quotationId: "",
+      status: "IN_PROGRESS",
+      samples: 1,
+      approvedAt: "",
+      approvedBy: "",
+      lockDownload: true,
+      sync: "Not sent yet",
+      items: [
+        {
+          name: "First draft",
+          fileName: "bolgoda_highlight_draft.mp4",
+          addedAt: "2026-12-30",
+          status: "Draft",
+          notes: []
+        }
+      ]
+    },
+    {
+      projectId: "VID-2026-044",
+      title: "Social Media Ad Pack",
+      clientName: "Ceylon Tech",
+      clientPhone: "0762223344",
+      clientEmail: "marketing@ceylontech.io",
+      quotationId: "QT-2026-099",
+      status: "APPROVED",
+      samples: 3,
+      approvedAt: "2026-12-27 14:20",
+      approvedBy: "Kavindu Perera",
+      lockDownload: false,
+      sync: "Invoice INV-2026-205 created · Calendar reminder sent",
+      items: [
+        {
+          name: "Revision 2",
+          fileName: "ceylontech_ads_final.mp4",
+          addedAt: "2026-12-27",
+          status: "Approved",
+          notes: [
+            { time: "00:08", note: "Perfect pacing and captions. Approved!" }
+          ]
+        }
+      ]
+    }
+  ];
+
+  var ST = {
+    IN_PROGRESS: ["Not sent yet", ""],
+    SAMPLE_READY: ["Waiting", "warn"],
+    REVISION_REQUESTED: ["Client notes", "bad"],
+    APPROVED: ["Approved", "ok"]
+  };
+
+  var adminFilter = "all";
+  var adminQuery = "";
+  var clientTab = "Revision 1";
+  var clientApproved = false;
+  var DURATION = 90; // 01:30 mock video
+  var curSec = 14;
+  var playing = false;
+  var playTimer = null;
+
+  var $ = function(s){ return document.querySelector(s); };
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]; }); }
+  function mmss(s){ s = Math.max(0, Math.floor(s || 0)); var m = Math.floor(s / 60), x = s % 60; return (m < 10 ? "0" : "") + m + ":" + (x < 10 ? "0" : "") + x; }
+  function toSec(t){ var p = String(t).split(":").map(Number); if (p.some(isNaN) || p.length !== 2) return null; return Math.min(DURATION, Math.max(0, p[0]*60 + p[1])); }
+  function toast(t){
+    var e = $("#toast"); e.textContent = t; e.classList.add("on");
+    clearTimeout(toast.t); toast.t = setTimeout(function(){ e.classList.remove("on"); }, 2800);
+  }
+  function openModal(h){ $("#md").innerHTML = h; $("#ov").classList.add("on"); }
+  function closeModal(){ $("#ov").classList.remove("on"); }
+
+  /* ---------------- View Switcher ---------------- */
+  $("#sw-admin").onclick = function(){
+    pausePlayer();
+    $("#sw-admin").classList.add("on"); $("#sw-client").classList.remove("on");
+    $("#view-admin").classList.add("on"); $("#view-client").classList.remove("on");
+    renderAdmin();
+  };
+  $("#sw-client").onclick = function(){
+    $("#sw-client").classList.add("on"); $("#sw-admin").classList.remove("on");
+    $("#view-client").classList.add("on"); $("#view-admin").classList.remove("on");
+    renderClient();
+  };
+
+  /* ---------------- Admin Dashboard ---------------- */
+  function renderAdmin(){
+    var nBad = PROJECTS.filter(function(p){ return p.status === "REVISION_REQUESTED"; }).length;
+    var nWait = PROJECTS.filter(function(p){ return p.status === "SAMPLE_READY"; }).length;
+    var nOk = PROJECTS.filter(function(p){ return p.status === "APPROVED"; }).length;
+
+    $("#admin-kpis").innerHTML =
+      '<div class="kpi"><b>' + PROJECTS.length + '</b><span>Total projects</span></div>' +
+      '<div class="kpi bad"><b>' + nBad + '</b><span>Need changes</span></div>' +
+      '<div class="kpi warn"><b>' + nWait + '</b><span>Waiting on client</span></div>' +
+      '<div class="kpi ok"><b>' + nOk + '</b><span>Approved</span></div>';
+
+    var fl = [
+      ["all", "All"],
+      ["REVISION_REQUESTED", "Client notes"],
+      ["SAMPLE_READY", "Waiting"],
+      ["IN_PROGRESS", "Not sent"],
+      ["APPROVED", "Approved"]
+    ];
+    $("#admin-filters").innerHTML = fl.map(function(f){
+      return '<button class="f' + (adminFilter === f[0] ? " on" : "") + '" data-f="' + f[0] + '">' + f[1] + '</button>';
+    }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll("#admin-filters [data-f]"), function(b){
+      b.onclick = function(){ adminFilter = b.getAttribute("data-f"); renderAdmin(); };
+    });
+
+    var q = adminQuery.trim().toLowerCase();
+    var rows = PROJECTS.filter(function(p){
+      return (adminFilter === "all" || p.status === adminFilter) &&
+        (!q || p.title.toLowerCase().indexOf(q) > -1 || p.clientName.toLowerCase().indexOf(q) > -1);
+    });
+
+    $("#admin-grid").innerHTML = rows.length ? rows.map(function(p){
+      var s = ST[p.status] || [p.status, ""];
+      var noteCount = p.items.reduce(function(sum, it){ return sum + it.notes.length; }, 0);
+      return '<div class="card proj" data-id="' + esc(p.projectId) + '">' +
+        '<div class="row" style="justify-content:space-between;align-items:flex-start">' +
+          '<div><div class="t">' + esc(p.title) + '</div><small>' + esc(p.clientName) + '</small></div>' +
+          '<span class="chip ' + s[1] + '">' + (p.status === "REVISION_REQUESTED" ? noteCount + " notes" : s[0]) + '</span>' +
+        '</div>' +
+        '<div class="pfoot">' +
+          '<span>' + p.samples + ' sample' + (p.samples === 1 ? "" : "s") + '</span>' +
+          '<span>' + (p.approvedAt ? "Approved " + esc(p.approvedAt.slice(0,10)) : "ID " + esc(p.projectId)) + '</span>' +
+        '</div>' +
+      '</div>';
+    }).join("") : '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--mut);padding:32px">No projects match your search or filter.</div>';
+
+    Array.prototype.forEach.call(document.querySelectorAll("#admin-grid [data-id]"), function(c){
+      c.onclick = function(){ openProjectDrawer(c.getAttribute("data-id")); };
+    });
+  }
+
+  $("#admin-search").oninput = function(e){ adminQuery = e.target.value; renderAdmin(); };
+
+  function openProjectDrawer(id){
+    var p = PROJECTS.filter(function(x){ return x.projectId === id; })[0];
+    if (!p) return;
+    var s = ST[p.status] || [p.status, ""];
+    var lk = "https://eyonx.studio/review.html?p=" + encodeURIComponent(p.projectId) + "&t=demo-token";
+    openModal(
+      '<div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:4px">' +
+        '<div><h3 style="margin:0;font-size:20px">' + esc(p.title) + '</h3>' +
+        '<small style="color:var(--mut)">' + esc(p.clientName) + ' · ' + esc(p.clientPhone) + '</small></div>' +
+        '<span class="chip ' + s[1] + '">' + s[0] + '</span>' +
+      '</div>' +
+      '<small style="color:var(--mut)">ID ' + esc(p.projectId) + ' · ' +
+        (p.quotationId ? '<span style="color:var(--ok)">Linked Quotation: ' + esc(p.quotationId) + '</span>' : '<span style="color:var(--warn)">New quotation (not linked yet)</span>') +
+      '</small>' +
+      '<div class="sc" style="margin-top:14px">' +
+        '<div class="row" style="margin-bottom:12px">' +
+          '<button class="btn sm" onclick="window.__toast(\'Opening Google Drive folder (preview)\')">Open Drive folder</button>' +
+          '<button class="btn sm acc" onclick="window.__toast(\'Drive folder refreshed — no new files\')">Refresh files</button>' +
+          '<button class="btn sm acc" onclick="window.__toast(\'Upload dialog opened (preview)\')">Upload video</button>' +
+        '</div>' +
+        (p.status === "APPROVED"
+          ? '<div class="s final"><b>Final video approved on ' + esc(p.approvedAt) + ' by ' + esc(p.approvedBy) + '</b><br>' +
+            '<small style="color:var(--mut)">CRM sync: ' + esc(p.sync) + '</small></div>'
+          : '') +
+        p.items.map(function(x){
+          return '<div class="s">' +
+            '<div class="row" style="justify-content:space-between;align-items:flex-start">' +
+              '<div><b>' + esc(x.name) + '</b><br><small style="color:var(--mut)">' + esc(x.fileName) + ' · ' + esc(x.addedAt) + '</small><br>' +
+              '<span class="chip ' + (x.status === "Changes Requested" ? "bad" : (x.status === "Under Review" ? "warn" : (x.status === "Approved" ? "ok" : ""))) + '" style="margin-top:6px">' + esc(x.status) + '</span></div>' +
+              '<div class="row">' +
+                '<button class="btn sm" onclick="window.__openClient()">Preview</button>' +
+                (x.status === "Draft" ? '<button class="btn sm acc" onclick="window.__toast(\'Published to client portal\')">Send for review</button>' : '') +
+              '</div>' +
+            '</div>' +
+            x.notes.map(function(f){
+              return '<div class="nt"><span class="tchip" style="cursor:default">' + esc(f.time) + '</span><span>' + esc(f.note) + '</span></div>';
+            }).join("") +
+          '</div>';
+        }).join("") +
+        '<div class="share">' +
+          '<b style="font-size:13px">Client review link</b>' +
+          '<input readonly value="' + esc(lk) + '" style="margin-top:6px">' +
+          '<div class="row" style="margin-top:10px">' +
+            '<button class="btn sm acc" id="sh-wa">Send on WhatsApp</button>' +
+            '<button class="btn sm" id="sh-mail">Email</button>' +
+            '<button class="btn sm" id="sh-copy">Copy link</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="md-close">Close</button></div>'
+    );
+    $("#md-close").onclick = closeModal;
+    $("#sh-wa").onclick = function(){ toast("WhatsApp share opened for " + p.clientPhone); };
+    $("#sh-mail").onclick = function(){ toast("Email draft prepared for " + p.clientEmail); };
+    $("#sh-copy").onclick = function(){
+      var ta = document.createElement("textarea"); ta.value = lk;
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); toast("Review link copied!"); } catch (e) { toast("Copy failed"); }
+      ta.remove();
+    };
+  }
+
+  $("#btn-settings").onclick = function(){
+    openModal(
+      '<h3 style="margin:0 0 8px">Settings (Preview Mode)</h3>' +
+      '<p class="sub" style="margin-bottom:12px">No backend URL or access key is required for this live preview.</p>' +
+      '<label>Web app URL</label><input value="https://script.google.com/macros/s/PREVIEW-MODE/exec">' +
+      '<label>Access key</label><input type="password" value="••••••••••••">' +
+      '<div class="row" style="margin-top:16px"><button class="btn acc" id="sv-ok">Save</button><button class="btn" id="sv-no">Close</button></div>'
+    );
+    $("#sv-ok").onclick = function(){ closeModal(); toast("Preview settings saved"); };
+    $("#sv-no").onclick = closeModal;
+  };
+
+  /* ---------------- Client Review Portal ---------------- */
+  function getClientProject(){ return PROJECTS[0]; }
+  function getCurrentSample(){
+    var p = getClientProject();
+    return p.items.filter(function(it){ return it.name === clientTab; })[0] || p.items[p.items.length - 1];
+  }
+
+  function renderClient(){
+    var p = getClientProject();
+    var s = getCurrentSample();
+    var chip = $("#client-status-chip");
+    if (clientApproved) {
+      chip.className = "chip ok"; chip.textContent = "Approved";
+    } else {
+      chip.className = "chip acc"; chip.textContent = "In review";
+    }
+
+    $("#client-tabs").innerHTML = p.items.map(function(x){
+      return '<button class="tab' + (x.name === clientTab ? " on" : "") + '" data-ctab="' + esc(x.name) + '">' + esc(x.name) + '</button>';
+    }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll("#client-tabs [data-ctab]"), function(b){
+      b.onclick = function(){ clientTab = b.getAttribute("data-ctab"); renderClient(); };
+    });
+
+    if (clientApproved) {
+      $("#client-body").innerHTML =
+        '<div class="card approve" style="margin-bottom:14px">' +
+          '<h3 style="margin:0 0 6px;font-size:20px">Final video approved!</h3>' +
+          '<p class="sub" style="color:var(--ink)">Thank you! This version is locked as final. The linked CRM & POS invoice (<strong>QT-2026-108</strong>) has been triggered and a Google Calendar reminder was scheduled for 15–30 minutes.</p>' +
+        '</div>' +
+        '<div class="card">' +
+          '<div class="row" style="justify-content:space-between">' +
+            '<span class="sub">Preview state: Approved</span>' +
+            '<button class="btn ghost sm" id="btn-reset-appr">Reset to In Review</button>' +
+          '</div>' +
+        '</div>';
+      $("#btn-reset-appr").onclick = function(){ clientApproved = false; renderClient(); toast("Reset to review mode"); };
+      return;
+    }
+
+    $("#client-body").innerHTML =
+      '<div class="studio-layout">' +
+        '<div>' +
+          '<div class="player">' +
+            '<div class="screen" id="mock-screen">' +
+              '<div class="screen-grid"></div>' +
+              '<div class="screen-content">' +
+                '<span class="screen-tag">MOCK PLAYER · ' + esc(s.name.toUpperCase()) + '</span>' +
+                '<div class="play-big" id="big-play-icon">' +
+                  (playing
+                    ? '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>'
+                    : '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>') +
+                '</div>' +
+                '<div class="screen-title">' + esc(p.title) + '</div>' +
+                '<div class="screen-sub">' + esc(s.fileName) + ' · Click anywhere to ' + (playing ? 'pause' : 'play') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="controls">' +
+              '<input type="range" class="scrubber" id="scrub" min="0" max="' + DURATION + '" value="' + curSec + '">' +
+              '<div class="ctrl-row">' +
+                '<div class="row">' +
+                  '<button class="btn sm acc" id="btn-play">' + (playing ? "Pause" : "Play") + '</button>' +
+                  '<span class="time-readout" id="t-read">' + mmss(curSec) + ' <span>/ ' + mmss(DURATION) + '</span></span>' +
+                '</div>' +
+                '<span style="font-size:11.5px;color:var(--mut)">1080p Preview</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="pbar">' +
+              '<span>Tip: click a note timestamp chip to jump straight to that second</span>' +
+              '<span>Direct HD playback</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="card approve" style="margin-top:14px">' +
+            '<div class="card-hd" style="margin-bottom:6px"><h3>Approve ' + esc(s.name) + '</h3><span class="chip ok">Final step</span></div>' +
+            '<p class="sub" style="margin-bottom:12px">Approving locks this as the final video, clears older drafts, and triggers your CRM/POS invoice.</p>' +
+            '<button class="btn ok" id="btn-approve">Approve this video</button>' +
+          '</div>' +
+        '</div>' +
+        '<div>' +
+          '<div class="card">' +
+            '<div class="card-hd"><h3>Leave a note</h3><span class="chip">' + esc(s.name) + '</span></div>' +
+            '<label for="tm">Timestamp</label>' +
+            '<div class="trow">' +
+              '<input id="tm" value="' + mmss(curSec) + '" placeholder="mm:ss">' +
+              '<button type="button" class="btn ghost sm" id="btn-cap">Capture time</button>' +
+            '</div>' +
+            '<label for="nt">What should change?</label>' +
+            '<textarea id="nt" placeholder="e.g. Make the logo slightly bigger here"></textarea>' +
+            '<div class="row" style="margin-top:12px">' +
+              '<button class="btn pri" id="btn-send-note">Send note</button>' +
+              '<button class="btn ghost" id="btn-req-rev">Request Revision</button>' +
+            '</div>' +
+            '<div class="msg" id="note-msg"></div>' +
+          '</div>' +
+          '<div class="card">' +
+            '<div class="card-hd"><h3>Your notes</h3><span class="chip">' + s.notes.length + '</span></div>' +
+            '<div class="notes" id="notes-list">' +
+              (s.notes.length
+                ? s.notes.map(function(n){
+                    return '<div class="note"><span class="tchip" data-seek="' + esc(n.time) + '">' + esc(n.time) + '</span><span>' + esc(n.note) + '</span></div>';
+                  }).join("")
+                : '<p class="hint">No notes yet for ' + esc(s.name.toLowerCase()) + '.</p>') +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    bindClient();
+  }
+
+  function updatePlayerTimeUI(){
+    var scrub = $("#scrub"), tr = $("#t-read");
+    if (scrub) scrub.value = curSec;
+    if (tr) tr.innerHTML = mmss(curSec) + ' <span>/ ' + mmss(DURATION) + '</span>';
+  }
+  function pausePlayer(){
+    playing = false;
+    clearInterval(playTimer);
+    playTimer = null;
+    var bp = $("#btn-play"), icon = $("#big-play-icon");
+    if (bp) bp.textContent = "Play";
+    if (icon) icon.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+  }
+  function togglePlay(){
+    if (playing) { pausePlayer(); return; }
+    playing = true;
+    var bp = $("#btn-play"), icon = $("#big-play-icon");
+    if (bp) bp.textContent = "Pause";
+    if (icon) icon.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+    playTimer = setInterval(function(){
+      curSec = curSec >= DURATION ? 0 : curSec + 1;
+      updatePlayerTimeUI();
+    }, 1000);
+  }
+
+  function bindClient(){
+    $("#mock-screen").onclick = togglePlay;
+    $("#btn-play").onclick = togglePlay;
+    $("#scrub").oninput = function(e){ curSec = Number(e.target.value); updatePlayerTimeUI(); };
+    $("#btn-cap").onclick = function(){
+      pausePlayer();
+      $("#tm").value = mmss(curSec);
+      toast("Captured time " + mmss(curSec));
+    };
+    Array.prototype.forEach.call(document.querySelectorAll("#notes-list [data-seek]"), function(c){
+      c.onclick = function(){
+        var sec = toSec(c.getAttribute("data-seek"));
+        if (sec != null) { curSec = sec; updatePlayerTimeUI(); toast("Jumped to " + mmss(curSec)); }
+      };
+    });
+    $("#btn-send-note").onclick = function(){
+      var t = $("#tm").value.trim() || mmss(curSec);
+      var txt = $("#nt").value.trim();
+      var m = $("#note-msg");
+      if (!txt) { m.className = "msg err"; m.textContent = "Please write what should change."; return; }
+      getCurrentSample().notes.unshift({ time: t, note: txt });
+      renderClient();
+      toast("Note added at " + t);
+    };
+    $("#btn-req-rev").onclick = function(){
+      var m = $("#note-msg");
+      m.className = "msg good";
+      m.textContent = "Revision requested! Eyon X Studio has been notified.";
+      toast("Revision requested");
+    };
+    $("#btn-approve").onclick = function(){
+      var s = getCurrentSample();
+      openModal(
+        '<h3 style="margin:0 0 8px">Approve ' + esc(s.name.toLowerCase()) + ' as final?</h3>' +
+        '<p class="sub">All other draft samples will be deleted and your final invoice will be generated from quotation <strong>QT-2026-108</strong>.</p>' +
+        '<label for="who">Your name</label><input id="who" value="Amaya Fernando" placeholder="Full name">' +
+        '<div class="row" style="margin-top:16px">' +
+          '<button class="btn ok" id="cf-yes">Yes, approve final</button>' +
+          '<button class="btn ghost" id="cf-no">Cancel</button>' +
+        '</div>'
+      );
+      $("#cf-no").onclick = closeModal;
+      $("#cf-yes").onclick = function(){
+        pausePlayer();
+        clientApproved = true;
+        closeModal();
+        renderClient();
+        toast("Approved! Invoice & Calendar reminder triggered.");
+      };
+    };
+  }
+
+  /* Global helpers for inline drawer buttons */
+  window.__toast = toast;
+  window.__openClient = function(){ closeModal(); $("#sw-client").click(); };
+  $("#ov").onclick = function(e){ if (e.target.id === "ov") closeModal(); };
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeModal(); });
+
+  renderAdmin();
+})();
+</script>
+</body>
+</html>
