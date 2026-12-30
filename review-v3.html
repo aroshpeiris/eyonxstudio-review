@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Video Review · Eyon X Studio</title>
+<style>
+  :root {
+    --bg: #050507;
+    --surface: #0e0e12;
+    --card: #131318;
+    --card-hi: #191921;
+    --ink: #f7f6f0;
+    --mut: #8e8d84;
+    --line: rgba(255,255,255,0.08);
+    --line-hi: rgba(255,255,255,0.16);
+    --acc: #ffbe0b;
+    --acc-soft: rgba(255,190,11,0.14);
+    --ok: #22c55e;
+    --ok-soft: rgba(34,197,94,0.14);
+    --bad: #fb7185;
+    --bad-soft: rgba(251,113,133,0.14);
+    --r: 18px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background:
+      radial-gradient(900px 500px at 85% -120px, rgba(255,190,11,0.10), transparent 65%),
+      radial-gradient(700px 420px at 10% -80px, rgba(34,197,94,0.06), transparent 60%),
+      var(--bg);
+    color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 16px 18px 80px; }
+
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    background: rgba(14,14,18,0.82);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    margin-bottom: 20px;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; letter-spacing: 0.08em; font-size: 13px; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: #09090c; border: 1px solid var(--line-hi);
+    display: grid; place-items: center;
+  }
+  .logo svg { width: 19px; height: 19px; }
+  .brand small { display: block; font-size: 11px; font-weight: 500; letter-spacing: 0.02em; color: var(--mut); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; border-radius: 999px;
+    font-size: 12px; font-weight: 600;
+    border: 1px solid var(--line-hi); background: var(--card); color: var(--mut);
+    white-space: nowrap;
+  }
+  .badge.ok { color: var(--ok); border-color: rgba(34,197,94,0.4); background: var(--ok-soft); }
+  .badge.acc { color: var(--acc); border-color: rgba(255,190,11,0.4); background: var(--acc-soft); }
+  .badge.bad { color: var(--bad); border-color: rgba(251,113,133,0.4); background: var(--bad-soft); }
+
+  .hero {
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: 14px; margin-bottom: 18px;
+  }
+  h1 { font-size: clamp(23px, 3vw, 31px); margin: 0 0 4px; letter-spacing: -0.03em; line-height: 1.15; }
+  .sub { color: var(--mut); margin: 0; font-size: 14px; }
+
+  .tabs { display: flex; gap: 6px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; overflow-x: auto; }
+  .tab {
+    border: 0; background: transparent; color: var(--mut);
+    border-radius: 999px; padding: 7px 15px; font: inherit; font-size: 13px; font-weight: 600;
+    white-space: nowrap; cursor: pointer; transition: 0.16s ease;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab.on { background: var(--acc); color: #09090b; }
+
+  .layout { display: grid; grid-template-columns: 1.6fr 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 18px;
+  }
+  .card + .card { margin-top: 14px; }
+  .card-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .card-hd h3 { margin: 0; font-size: 15px; letter-spacing: -0.01em; }
+
+  .player {
+    background: #000;
+    border: 1px solid var(--line-hi);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+  }
+  video, iframe { width: 100%; aspect-ratio: 16/9; border: 0; display: block; background: #000; }
+  .pbar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    padding: 10px 14px; background: var(--surface); border-top: 1px solid var(--line);
+    font-size: 12.5px; color: var(--mut);
+  }
+
+  label { display: block; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--mut); margin-top: 12px; }
+  .trow { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+  input, textarea {
+    width: 100%; background: var(--surface); color: var(--ink);
+    border: 1px solid var(--line-hi); border-radius: 12px;
+    padding: 11px 13px; font: inherit; font-size: 15px;
+  }
+  input:focus, textarea:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-soft); }
+  textarea { min-height: 92px; resize: vertical; margin-top: 6px; }
+  #tm { width: 112px; flex: none; text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; color: var(--acc); }
+
+  .row { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    border: 1px solid transparent; border-radius: 12px;
+    padding: 11px 18px; min-height: 44px; font: inherit; font-size: 14px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    text-decoration: none; transition: 0.14s ease;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn.pri { background: var(--acc); color: #09090b; }
+  .btn.ok { background: var(--ok); color: #041d0f; }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line-hi); }
+  .btn.ghost:hover { border-color: var(--acc); color: var(--acc); }
+  .btn.sm { min-height: 36px; padding: 6px 12px; font-size: 12.5px; border-radius: 10px; }
+
+  .approve {
+    background: linear-gradient(155deg, rgba(34,197,94,0.12), var(--card) 58%);
+    border-color: rgba(34,197,94,0.35);
+  }
+
+  .notes { max-height: 340px; overflow-y: auto; padding-right: 4px; }
+  .note { display: flex; gap: 10px; align-items: flex-start; padding: 11px 0; border-top: 1px solid var(--line); }
+  .note:first-child { border-top: 0; padding-top: 2px; }
+  .tchip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--acc-soft); border: 1px solid rgba(255,190,11,0.35);
+    color: var(--acc); border-radius: 8px; padding: 3px 9px;
+    font-size: 12px; font-weight: 700; cursor: pointer; flex: none;
+  }
+  .tchip:hover { background: var(--acc); color: #09090b; }
+
+  .msg { margin-top: 10px; font-size: 13px; font-weight: 600; min-height: 18px; }
+  .good { color: var(--ok); }
+  .err { color: var(--bad); }
+  .hint { color: var(--mut); font-size: 13px; margin: 4px 0 0; }
+
+  .modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.74); backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center; padding: 18px; z-index: 40;
+  }
+  .modal.on { display: flex; }
+  .modal .box {
+    background: var(--card-hi); border: 1px solid var(--line-hi);
+    border-radius: 22px; padding: 22px; max-width: 440px; width: 100%;
+    box-shadow: 0 28px 70px rgba(0,0,0,0.65);
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="sub">Loading review portal…</p></div>
+<div class="modal" id="md"><div class="box" id="mb"></div></div>
+<script>
+(function(){
+  var q = new URLSearchParams(location.search);
+  var U = q.get("u"), P = q.get("p"), T = q.get("t");
+  var app = document.getElementById("app");
+  var D = null, cur = null, mode = "video", busy = false, timeTouched = false;
+  var logo = '<span class="logo"><svg viewBox="0 0 64 64"><path d="M19 19l26 26M45 19L19 45" stroke="#ffbe0b" stroke-width="8" stroke-linecap="round"/></svg></span>';
+
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]; }); }
+  function head(txt, cls){
+    return '<div class="top"><div class="brand">' + logo + '<div>EYON X STUDIO<small>Client Video Review</small></div></div>' +
+      (txt ? '<span class="badge ' + (cls || "") + '">' + esc(txt) + '</span>' : '') + '</div>';
+  }
+  function fail(m){ app.innerHTML = head("Link issue", "bad") + '<div class="card"><b>' + esc(m) + '</b><p class="hint">Please ask Eyon X Studio to resend the review link.</p></div>'; }
+  function get(){ return fetch(U + (U.indexOf("?") > -1 ? "&" : "?") + "action=reviewGet&p=" + encodeURIComponent(P) + "&t=" + encodeURIComponent(T)).then(function(r){ return r.json(); }); }
+  function post(o){ return fetch(U, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(o)}).then(function(r){ return r.json(); }); }
+  function load(keep){
+    return get().then(function(j){
+      if (!j || j.status !== "success") { fail("This review link is not valid or has expired."); return; }
+      D = j;
+      if (!keep || !cur || !j.samples.some(function(s){ return s.name === cur; })) cur = j.samples.length ? j.samples[j.samples.length - 1].name : null;
+      render();
+    }).catch(function(){ fail("Could not reach the studio. Check your internet and reload."); });
+  }
+  function direct(id){ return "https://drive.usercontent.google.com/download?id=" + id + "&export=download&confirm=t"; }
+  function preview(id){ return "https://drive.google.com/file/d/" + id + "/preview"; }
+  function lab(n){ var k = parseInt(String(n).replace(/\D/g, ""), 10) || 1; return k === 1 ? "First draft" : "Revision " + (k - 1); }
+  function mmss(s){ s = Math.floor(s || 0); var m = Math.floor(s / 60), x = s % 60; return (m < 10 ? "0" : "") + m + ":" + (x < 10 ? "0" : "") + x; }
+  function toSec(t){ var p = String(t).split(":").map(Number); if (p.some(isNaN)) return null; return p.length === 3 ? p[0]*3600 + p[1]*60 + p[2] : (p.length === 2 ? p[0]*60 + p[1] : null); }
+  function player(id){
+    if (mode === "video") {
+      return '<div class="player"><video id="v" controls playsinline preload="metadata" src="' + direct(id) + '"></video>' +
+        '<div class="pbar"><span>Focus the note box to pause and capture timestamp automatically</span><span>Direct HD playback</span></div></div>';
+    }
+    return '<div class="player"><iframe src="' + preview(id) + '" allow="autoplay; fullscreen" allowfullscreen></iframe>' +
+      '<div class="pbar"><span>Stream preview mode · type the timestamp manually (e.g. 00:24)</span></div></div>';
+  }
+
+  function render(){
+    if (D.state === "APPROVED") {
+      app.innerHTML = head("Approved", "ok") +
+        '<div class="card approve" style="margin-bottom:14px">' +
+          '<h1 style="margin-bottom:6px">' + esc(D.title) + '</h1>' +
+          '<p class="sub" style="color:var(--ink)">Approved as final! Thank you. Your invoice (matching the agreed quotation) will be sent shortly.</p>' +
+        '</div>' +
+        '<div class="card">' +
+          (D.finalFileId
+            ? '<div class="player"><iframe src="' + preview(D.finalFileId) + '" allowfullscreen></iframe></div>' +
+              '<div class="row" style="margin-top:14px"><a class="btn pri" href="https://drive.google.com/uc?export=download&id=' + esc(D.finalFileId) + '">Download final video</a></div>'
+            : (D.locked ? '<p class="sub">Your final download will unlock once payment is confirmed.</p>' : '')) +
+        '</div>';
+      return;
+    }
+    if (!D.samples.length) {
+      app.innerHTML = head("Preparing", "acc") + '<h1>' + esc(D.title) + '</h1>' +
+        '<div class="card" style="margin-top:14px"><b>Sample is being prepared</b><p class="hint">Eyon X Studio will message you as soon as the video is ready.</p>' +
+        '<div class="row" style="margin-top:14px"><button class="btn ghost sm" onclick="location.reload()">Reload</button></div></div>';
+      return;
+    }
+    var s = D.samples.filter(function(x){ return x.name === cur; })[0] || D.samples[D.samples.length - 1]; cur = s.name;
+    var notes = D.feedback.filter(function(f){ return f.sampleName === cur; });
+    var revLabel = (["First", "Second"][(parseInt(cur.replace(/\D/g, ""), 10) || 1) - 1] || "Another") + " Revision";
+
+    app.innerHTML = head("In review", "acc") +
+      '<div class="hero">' +
+        '<div><h1>' + esc(D.title) + '</h1><p class="sub">Watch the draft, leave timestamped notes, or approve when ready.</p></div>' +
+        (D.samples.length > 1
+          ? '<div class="tabs">' + D.samples.map(function(x){ return '<button class="tab' + (x.name === cur ? " on" : "") + '" data-tab="' + esc(x.name) + '">' + esc(lab(x.name)) + '</button>'; }).join("") + '</div>'
+          : '') +
+      '</div>' +
+      '<div class="layout">' +
+        '<div>' +
+          '<div id="pl">' + player(s.fileId) + '</div>' +
+          '<div class="card approve" style="margin-top:14px">' +
+            '<div class="card-hd" style="margin-bottom:6px"><h3>Approve ' + esc(lab(cur)) + '</h3><span class="badge ok">Final step</span></div>' +
+            '<p class="sub" style="margin-bottom:12px">Approving locks this as the final video, clears older drafts, and triggers your invoice.</p>' +
+            '<button class="btn ok" id="appr">Approve this video</button>' +
+          '</div>' +
+        '</div>' +
+        '<div>' +
+          '<div class="card">' +
+            '<div class="card-hd"><h3>Leave a note</h3><span class="badge">' + esc(lab(cur)) + '</span></div>' +
+            '<label for="tm">Timestamp</label>' +
+            '<div class="trow"><input id="tm" value="00:00" inputmode="numeric" placeholder="mm:ss"><button type="button" class="btn ghost sm" id="cap">Capture time</button></div>' +
+            '<label for="nt">What should change?</label>' +
+            '<textarea id="nt" placeholder="e.g. Make the logo slightly bigger here"></textarea>' +
+            '<div class="row" style="margin-top:12px"><button class="btn pri" id="send">Send note</button><button class="btn ghost" id="req">Request ' + esc(revLabel) + '</button></div>' +
+            '<div class="msg" id="out"></div>' +
+          '</div>' +
+          '<div class="card">' +
+            '<div class="card-hd"><h3>Your notes</h3><span class="badge">' + notes.length + '</span></div>' +
+            '<div class="notes">' + (notes.length
+              ? notes.map(function(f){ return '<div class="note"><span class="tchip" data-seek="' + esc(f.time) + '">' + esc(f.time || "general") + '</span><span>' + esc(f.note) + '</span></div>'; }).join("")
+              : '<p class="hint">No notes yet for ' + esc(lab(cur)).toLowerCase() + '.</p>') +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    bind();
+  }
+
+  function bind(){
+    var v = document.getElementById("v"), tm = document.getElementById("tm"), nt = document.getElementById("nt"), cap = document.getElementById("cap");
+    timeTouched = false;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function(b){ b.onclick = function(){ cur = b.getAttribute("data-tab"); render(); }; });
+    if (v) {
+      v.addEventListener("timeupdate", function(){ if (!timeTouched) tm.value = mmss(v.currentTime); });
+      nt.addEventListener("focus", function(){ v.pause(); tm.value = mmss(v.currentTime); timeTouched = true; });
+      if (cap) cap.onclick = function(){ v.pause(); tm.value = mmss(v.currentTime); timeTouched = true; };
+      var fell = false;
+      function fb(){ if (fell) return; fell = true; mode = "frame"; document.getElementById("pl").innerHTML = player(D.samples.filter(function(x){ return x.name === cur; })[0].fileId); if (cap) cap.style.display = "none"; }
+      v.addEventListener("error", fb);
+      setTimeout(function(){ if (v.readyState === 0) fb(); }, 9000);
+    } else if (cap) { cap.style.display = "none"; }
+    tm.addEventListener("input", function(){ timeTouched = true; });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-seek]"), function(c){ c.onclick = function(){ var sec = toSec(c.getAttribute("data-seek")); if (v && sec != null) { v.currentTime = sec; v.play(); } }; });
+    document.getElementById("send").onclick = sendNote;
+    document.getElementById("req").onclick = function(){
+      var b = this; b.disabled = true;
+      post({action: "reviewRequest", projectId: P, token: T, sampleName: cur}).then(function(j){
+        if (j && j.status === "success") say("Revision requested. The studio has been notified.", true);
+        else { b.disabled = false; say((j && j.message) || "Could not send.", false); }
+      }).catch(function(){ b.disabled = false; say("No connection. Try again.", false); });
+    };
+    document.getElementById("appr").onclick = confirmApprove;
+  }
+  function say(t, ok){ var o = document.getElementById("out"); if (o) { o.className = "msg " + (ok ? "good" : "err"); o.textContent = t; } }
+  function sendNote(){
+    if (busy) return;
+    var tm = document.getElementById("tm").value.trim(), nt = document.getElementById("nt").value.trim();
+    if (!nt) { say("Please write what should change.", false); return; }
+    if (tm && toSec(tm) == null) { say("Use mm:ss format (e.g. 00:24).", false); return; }
+    busy = true; var b = document.getElementById("send"); b.disabled = true; b.textContent = "Sending…";
+    post({action: "reviewFeedback", projectId: P, token: T, sampleName: cur, time: tm, note: nt}).then(function(j){
+      busy = false;
+      if (j && j.status === "success") return load(true).then(function(){ say("Note sent to Eyon X Studio.", true); });
+      b.disabled = false; b.textContent = "Send note"; say((j && j.message) || "Could not send.", false);
+    }).catch(function(){ busy = false; b.disabled = false; b.textContent = "Send note"; say("No connection. Try again.", false); });
+  }
+  function confirmApprove(){
+    var m = document.getElementById("md"), b = document.getElementById("mb");
+    b.innerHTML = '<h3 style="margin:0 0 8px">Approve ' + esc(lab(cur)).toLowerCase() + ' as final?</h3>' +
+      '<p class="sub">All other draft samples will be deleted. This cannot be undone.</p>' +
+      '<label for="who">Your name</label><input id="who" autocomplete="name" placeholder="Full name">' +
+      '<div class="row" style="margin-top:16px"><button class="btn ok" id="yes">Yes, approve final</button><button class="btn ghost" id="no">Cancel</button></div>' +
+      '<div class="msg" id="mo"></div>';
+    m.classList.add("on");
+    document.getElementById("no").onclick = function(){ m.classList.remove("on"); };
+    document.getElementById("yes").onclick = function(){
+      var y = this; y.disabled = true; y.textContent = "Approving…";
+      post({action: "reviewApprove", projectId: P, token: T, sampleName: cur, approvedBy: document.getElementById("who").value}).then(function(j){
+        if (j && j.status === "success") { m.classList.remove("on"); load(false); }
+        else { y.disabled = false; y.textContent = "Yes, approve final"; var o = document.getElementById("mo"); o.className = "msg err"; o.textContent = (j && j.message) || "Could not approve."; }
+      }).catch(function(){ y.disabled = false; y.textContent = "Yes, approve final"; var o = document.getElementById("mo"); o.className = "msg err"; o.textContent = "No connection. Try again."; });
+    };
+  }
+  document.getElementById("md").onclick = function(e){ if (e.target.id === "md") e.target.classList.remove("on"); };
+  if (!U || !P || !T) fail("This review link is incomplete."); else load(false);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#050507">
+<meta name="apple-mobile-web-app-title" content="Video Review">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Eyon X Studio · Video Review Admin</title>
+<style>
+  :root {
+    --bg: #050507;
+    --surface: #0e0e12;
+    --card: #131318;
+    --card-hi: #191921;
+    --ink: #f7f6f0;
+    --mut: #8e8d84;
+    --line: rgba(255,255,255,0.08);
+    --line-hi: rgba(255,255,255,0.16);
+    --acc: #ffbe0b;
+    --acc-soft: rgba(255,190,11,0.14);
+    --ok: #22c55e;
+    --ok-soft: rgba(34,197,94,0.14);
+    --bad: #fb7185;
+    --bad-soft: rgba(251,113,133,0.14);
+    --warn: #ffbe0b;
+    --r: 18px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f6f4ec; --surface: #ffffff; --card: #ffffff; --card-hi: #f2efe5;
+      --ink: #111115; --mut: #65635a; --line: rgba(0,0,0,0.08); --line-hi: rgba(0,0,0,0.16);
+      --ok: #15803d; --ok-soft: rgba(21,128,61,0.12); --bad: #e11d48; --bad-soft: rgba(225,29,72,0.12);
+      --warn: #a16207; --acc-soft: rgba(255,190,11,0.22);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; min-height: 100%; background: var(--bg); color: var(--ink);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+    overflow-x: clip; touch-action: pan-x pan-y;
+    padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 14px 16px 92px; }
+
+  .hdr {
+    position: sticky; top: 10px; z-index: 12;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--line); border-radius: 16px;
+    display: flex; align-items: center; gap: 10px; padding: 10px 14px; margin-bottom: 18px;
+  }
+  .mark { width: 34px; height: 34px; border-radius: 10px; background: #09090c; border: 1px solid var(--line-hi); display: grid; place-items: center; flex: none; }
+  .mark svg { width: 19px; height: 19px; }
+  .ht b { display: block; font-size: 13px; letter-spacing: 0.08em; line-height: 1.1; }
+  .ht small { font-size: 11px; color: var(--mut); }
+  .sp { flex: 1; }
+
+  h1 { font-size: clamp(24px, 3vw, 31px); margin: 0 0 4px; letter-spacing: -0.03em; }
+  .sub { color: var(--mut); margin: 0 0 16px; font-size: 14px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 18px; }
+  @media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+  .kpi b { display: block; font-size: 26px; letter-spacing: -0.03em; line-height: 1.1; }
+  .kpi span { font-size: 12px; color: var(--mut); font-weight: 600; }
+  .kpi.bad b { color: var(--bad); } .kpi.warn b { color: var(--warn); } .kpi.ok b { color: var(--ok); }
+
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .filters { display: flex; gap: 6px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; overflow-x: auto; }
+  .f { border: 0; background: transparent; color: var(--mut); border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+  .f:hover { color: var(--ink); }
+  .f.on { background: var(--acc); color: #09090b; }
+  .search { width: 250px; max-width: 100%; margin: 0 !important; padding: 9px 14px; border-radius: 999px; font-size: 14px; }
+
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; transition: 0.14s ease; }
+  .proj { cursor: pointer; display: flex; flex-direction: column; gap: 10px; }
+  .proj:hover { border-color: var(--acc); transform: translateY(-1px); }
+  .proj .t { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .proj small { color: var(--mut); font-size: 13px; }
+  .pfoot { display: flex; justify-content: space-between; align-items: center; padding-top: 9px; border-top: 1px solid var(--line); font-size: 12px; color: var(--mut); }
+
+  .btn {
+    border: 1px solid var(--line-hi); background: var(--card-hi); color: var(--ink);
+    border-radius: 11px; padding: 9px 14px; min-height: 40px; font: inherit; font-size: 13.5px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
+  }
+  .btn:hover { border-color: var(--acc); }
+  .btn.acc { background: var(--acc); color: #09090b; border-color: var(--acc); }
+  .btn.sm { min-height: 32px; padding: 4px 11px; font-size: 12.5px; border-radius: 9px; }
+  .btn.dng { color: var(--bad); border-color: rgba(251,113,133,0.35); background: var(--bad-soft); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line-hi); color: var(--mut); white-space: nowrap; }
+  .chip.ok { color: var(--ok); border-color: rgba(34,197,94,0.45); background: var(--ok-soft); }
+  .chip.warn { color: var(--warn); border-color: rgba(255,190,11,0.45); background: var(--acc-soft); }
+  .chip.bad { color: var(--bad); border-color: rgba(251,113,133,0.45); background: var(--bad-soft); }
+
+  input { width: 100%; background: var(--surface); color: var(--ink); border: 1px solid var(--line-hi); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 15px; margin-top: 4px; }
+  input:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-soft); }
+  label { display: block; color: var(--mut); font-size: 12px; font-weight: 700; margin-top: 10px; }
+
+  .ov { position: fixed; inset: 0; background: rgba(0,0,0,0.74); backdrop-filter: blur(8px); display: none; align-items: flex-end; justify-content: center; z-index: 30; }
+  .ov.on { display: flex; }
+  .md { background: var(--card); border: 1px solid var(--line-hi); border-radius: 24px 24px 0 0; width: 100%; max-width: 660px; max-height: calc(100dvh - 18px); display: flex; flex-direction: column; padding: 20px 20px calc(20px + env(safe-area-inset-bottom,0px)); }
+  .md .sc { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; min-height: 0; flex: 1 1 auto; padding-right: 4px; }
+  @media (min-width: 720px) { .ov { align-items: center; } .md { border-radius: 24px; } }
+
+  .s { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 13px; margin-bottom: 10px; }
+  .s.final { border-color: rgba(34,197,94,0.45); background: var(--ok-soft); }
+  .nt { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 13.5px; display: flex; gap: 8px; align-items: flex-start; }
+  .tm { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--acc); background: var(--acc-soft); border: 1px solid rgba(255,190,11,0.35); border-radius: 7px; padding: 1px 7px; font-size: 12px; font-weight: 700; flex: none; }
+  .share { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-top: 14px; }
+
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111116; color: #fff; border: 1px solid var(--acc); padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600; opacity: 0; transition: 0.25s; pointer-events: none; z-index: 50; max-width: 92vw; }
+  #toast.on { opacity: 1; }
+  .empty { text-align: center; color: var(--mut); padding: 36px 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <span class="mark"><svg viewBox="0 0 64 64"><path d="M19 19l26 26M45 19L19 45" stroke="#ffbe0b" stroke-width="8" stroke-linecap="round" fill="none"/></svg></span>
+    <div class="ht"><b>EYON X STUDIO</b><small>Video Review Admin</small></div>
+    <span class="sp"></span>
+    <span class="chip" id="st">Not set up</span>
+    <button class="btn sm" id="gear">Settings</button>
+  </div>
+  <div id="main"></div>
+</div>
+<div class="ov" id="ov"><div class="md" id="md"></div></div>
+<div id="toast"></div>
+<script>
+(function(){
+  var KEY = "evr_cfg_v1", cfg = {url: "", key: ""}, list = [], cur = null, filter = "all", query = "", lastR = -1, prev = {}, busy = false;
+  try { cfg = Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+  var $ = function(s){ return document.querySelector(s); };
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]; }); }
+  function toast(t){ var e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(function(){ e.classList.remove("on"); }, 3200); }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
+  function lab(n){ var k = parseInt(String(n).replace(/\D/g, ""), 10) || 1; return k === 1 ? "First draft" : "Revision " + (k - 1); }
+  var ST = {IN_PROGRESS: ["Not sent yet", ""], SAMPLE_READY: ["Sample ready", "warn"], REVISION_REQUESTED: ["Client notes", "bad"], APPROVED: ["Approved", "ok"]};
+  function setSt(t, c){ var e = $("#st"); e.textContent = t; e.className = "chip " + (c || ""); }
+  function post(b){
+    return fetch(cfg.url, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(Object.assign({key: cfg.key || ""}, b))})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ if (j && j.status === "denied") { setSt("Access key needed", "bad"); throw new Error("Access key is missing or wrong (Settings)."); } return j; });
+  }
+  function getJ(q){ return fetch(cfg.url + (cfg.url.indexOf("?") > -1 ? "&" : "?") + q).then(function(r){ return r.json(); }); }
+  function wa(p){ var d = String(p || "").replace(/\D/g, ""); if (d.indexOf("0") === 0) d = "94" + d.slice(1); return d; }
+  function link(p, token){ return location.href.split("#")[0].replace(/[^\/]*$/, "") + "review.html?u=" + encodeURIComponent(cfg.url) + "&p=" + encodeURIComponent(p) + "&t=" + token; }
+  function open_(h){ $("#md").innerHTML = h; $("#ov").classList.add("on"); }
+  function close_(){ $("#ov").classList.remove("on"); cur = null; }
+  function openUrl(u){ var a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); }
+
+  function load(quiet){
+    if (!cfg.url) { render(); return Promise.resolve(); }
+    if (!quiet) setSt("Loading…", "");
+    return getJ("action=projects&key=" + encodeURIComponent(cfg.key || "")).then(function(j){
+      if (j.status === "denied") { setSt("Access key needed", "bad"); list = []; render(); return; }
+      list = j.projects || []; lastR = j.rrev; setSt("● Live", "ok");
+      list.forEach(function(p){
+        var o = prev[p.projectId];
+        if (o && quiet) {
+          if (p.status === "APPROVED" && o.status !== "APPROVED") toast(p.title + " was approved by the client");
+          else if (p.fb > o.fb) toast("New client note on " + p.title);
+        }
+        prev[p.projectId] = {status: p.status, fb: p.fb};
+      });
+      render(); if (cur) refreshPanel();
+      var m = /p=([^&]+)/.exec(location.hash);
+      if (m && !cur && !load.deep) { load.deep = 1; openProject(decodeURIComponent(m[1])); }
+    }).catch(function(){ setSt("Offline", "bad"); });
+  }
+
+  function render(){
+    var m = $("#main");
+    if (!cfg.url) {
+      m.innerHTML = '<h1>Video Review</h1><p class="sub">Connect this admin dashboard to your Video Review Apps Script.</p>' +
+        '<div class="card" style="max-width:520px"><b>First-time setup</b>' +
+        '<label>Web app URL<input id="u" placeholder="https://script.google.com/macros/s/…/exec"></label>' +
+        '<label>Access key (ACCESS_KEY in Code.gs)<input id="k" type="password" autocomplete="off"></label>' +
+        '<div class="row" style="margin-top:16px"><button class="btn acc" id="saveCfg">Connect</button></div></div>';
+      $("#saveCfg").onclick = function(){ cfg.url = $("#u").value.trim(); cfg.key = $("#k").value.trim(); save(); load(); };
+      return;
+    }
+    var nBad = list.filter(function(p){ return p.status === "REVISION_REQUESTED"; }).length;
+    var nWait = list.filter(function(p){ return p.status === "SAMPLE_READY"; }).length;
+    var nOk = list.filter(function(p){ return p.status === "APPROVED"; }).length;
+    var fl = [["all", "All"], ["REVISION_REQUESTED", "Client notes"], ["SAMPLE_READY", "Waiting"], ["IN_PROGRESS", "Not sent"], ["APPROVED", "Approved"]];
+    var ql = query.trim().toLowerCase();
+    var rows = list.filter(function(p){
+      return (filter === "all" || p.status === filter) &&
+        (!ql || String(p.title || "").toLowerCase().indexOf(ql) > -1 || String(p.clientName || "").toLowerCase().indexOf(ql) > -1);
+    });
+    m.innerHTML =
+      '<h1>Video projects</h1><p class="sub">Synced with your POS/CRM. Manage drafts, client links, and final approvals.</p>' +
+      '<div class="kpis">' +
+        '<div class="kpi"><b>' + list.length + '</b><span>Total projects</span></div>' +
+        '<div class="kpi bad"><b>' + nBad + '</b><span>Need changes</span></div>' +
+        '<div class="kpi warn"><b>' + nWait + '</b><span>Waiting on client</span></div>' +
+        '<div class="kpi ok"><b>' + nOk + '</b><span>Approved</span></div>' +
+      '</div>' +
+      '<div class="bar">' +
+        '<div class="filters">' + fl.map(function(f){ return '<button class="f' + (filter === f[0] ? " on" : "") + '" data-f="' + f[0] + '">' + f[1] + '</button>'; }).join("") + '</div>' +
+        '<input class="search" id="srch" placeholder="Search project or client…" value="' + esc(query) + '">' +
+      '</div>' +
+      (rows.length
+        ? '<div class="grid">' + rows.map(function(p){
+            var s = ST[p.status] || [p.status, ""];
+            return '<div class="card proj" data-p="' + esc(p.projectId) + '">' +
+              '<div class="row" style="justify-content:space-between;align-items:flex-start">' +
+                '<div><div class="t">' + esc(p.title) + '</div><small>' + esc(p.clientName) + '</small></div>' +
+                '<span class="chip ' + s[1] + '">' + (p.status === "REVISION_REQUESTED" ? p.fb + " note" + (p.fb == 1 ? "" : "s") : s[0]) + '</span>' +
+              '</div>' +
+              '<div class="pfoot"><span>' + p.samples + ' sample' + (p.samples == 1 ? "" : "s") + '</span><span>' + (p.approvedAt ? "Approved " + esc(String(p.approvedAt).slice(0,10)) : "ID " + esc(p.projectId)) + '</span></div>' +
+            '</div>';
+          }).join("") + '</div>'
+        : '<div class="card empty">' + (list.length ? "No projects match your filter." : "No video projects yet. In POS/CRM, set <b>Video project = Yes</b>.") + '</div>');
+    Array.prototype.forEach.call(m.querySelectorAll("[data-f]"), function(b){ b.onclick = function(){ filter = b.getAttribute("data-f"); render(); }; });
+    Array.prototype.forEach.call(m.querySelectorAll("[data-p]"), function(c){ c.onclick = function(){ openProject(c.getAttribute("data-p")); }; });
+    var srch = $("#srch");
+    if (srch) srch.oninput = function(){ query = srch.value; render(); var el = $("#srch"); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } };
+  }
+
+  function openProject(id){ cur = id; open_('<h3 style="margin:0">Loading…</h3>'); refreshPanel(); }
+  function refreshPanel(){
+    if (!cur) return;
+    post({action: "projectState", projectId: cur}).then(function(j){
+      if (j.status !== "success") { open_('<h3>Not found</h3><p class="sub">' + esc(j.message || "") + '</p><button class="btn" data-x="close">Close</button>'); bindPanel(); return; }
+      var p = j.project, s = ST[p.state] || [p.state, ""], by = {};
+      p.feedback.forEach(function(f){ (by[f.sampleName] = by[f.sampleName] || []).push(f); });
+      var lk = link(p.projectId, p.token);
+      var msg = 'Hi ' + (p.clientName || "") + ', the video for "' + p.title + '" is ready for your review: ' + lk + '\nWatch it, tap "Send note" at the exact moment you want a change, and press Approve when you are happy.';
+      open_(
+        '<div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:4px">' +
+          '<div><h3 style="margin:0;font-size:20px">' + esc(p.title) + '</h3><small style="color:var(--mut)">' + esc(p.clientName) + (p.clientPhone ? " · " + esc(p.clientPhone) : "") + '</small></div>' +
+          '<span class="chip ' + s[1] + '">' + (p.state === "REVISION_REQUESTED" ? p.feedback.length + " client notes" : s[0]) + '</span>' +
+        '</div>' +
+        '<small style="color:var(--mut)">ID ' + esc(p.projectId) + ' · ' + (p.quotationId ? "Quotation " + esc(p.quotationId) : "New quotation (none linked)") + (p.scope ? " · " + esc(p.scope) : "") + '</small>' +
+        '<div class="sc" style="margin-top:14px">' +
+          '<div class="row" style="margin-bottom:10px">' +
+            '<a class="btn sm" target="_blank" rel="noopener" href="' + esc(p.folderUrl) + '">Open Drive folder</a>' +
+            (p.state === "APPROVED" ? '<span class="chip ok">Locked: approved</span>' : '<button class="btn sm acc" data-x="scan">Refresh files</button><label class="btn sm acc" style="margin:0;cursor:pointer">Upload video<input type="file" accept="video/*" hidden></label><span class="chip" id="upst" style="display:none"></span>') +
+          '</div>' +
+          '<p class="sub" style="margin:0 0 12px;font-size:13px">Upload drafts to Drive, then tap <b>Refresh files</b>. First video is First draft, then Revision 1, Revision 2…</p>' +
+          (p.final ? '<div class="s final"><b>Final video approved' + (p.approvedAt ? " on " + esc(String(p.approvedAt).slice(0,16).replace("T"," ")) + " UTC" : "") + (p.approvedBy ? " by " + esc(p.approvedBy) : "") + '</b><br><small style="color:var(--mut)">CRM sync: ' + esc(p.sync || "no reply yet") + '</small><div class="row" style="margin-top:8px"><a class="btn sm" target="_blank" rel="noopener" href="' + esc(p.final.url) + '">Open final</a><button class="btn sm" data-x="resync">Resync CRM</button><button class="btn sm" data-x="reopen">Reopen review</button></div></div>' : '') +
+          (p.samples.map(function(x){
+            return '<div class="s"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><b>' + esc(lab(x.name)) + '</b><br><small style="color:var(--mut)">' + esc(x.fileName) + ' · ' + esc(String(x.addedAt || "").slice(0,10)) + '</small><br><span class="chip ' + (x.status === "Changes Requested" ? "bad" : (x.status === "Under Review" ? "warn" : "")) + '" style="margin-top:5px">' + esc(x.status || "") + '</span></div>' +
+              '<div class="row"><a class="btn sm" target="_blank" rel="noopener" href="' + esc(x.url) + '">Watch</a>' + (x.status === "Draft" ? '<button class="btn sm acc" data-x="pub" data-s="' + esc(x.sampleId) + '">Send for review</button>' : '') + '<button class="btn sm" data-x="final" data-s="' + esc(x.sampleId) + '">Set final</button><button class="btn sm dng" data-x="del" data-s="' + esc(x.sampleId) + '">Delete</button></div></div>' +
+              (by[x.name] || []).map(function(f){ return '<div class="nt"><span class="tm">' + esc(f.time || "general") + '</span><span>' + esc(f.note) + '</span></div>'; }).join("") +
+            '</div>';
+          }).join("") || (p.final ? "" : '<p class="sub">No samples uploaded yet.</p>')) +
+          '<div class="share"><b style="font-size:13px">Client review link</b><input readonly value="' + esc(lk) + '" onfocus="this.select()"><div class="row" style="margin-top:10px"><button class="btn sm acc" data-x="wa" data-m="' + esc(msg) + '" data-ph="' + esc(p.clientPhone || "") + '">Send on WhatsApp</button><button class="btn sm" data-x="mail" data-m="' + esc(msg) + '" data-em="' + esc(p.clientEmail || "") + '" data-t="' + esc(p.title) + '">Email</button><button class="btn sm" data-x="copy" data-v="' + esc(lk) + '">Copy link</button></div></div>' +
+          '<div class="row" style="justify-content:space-between;margin-top:16px"><button class="btn sm" data-x="dl" data-l="' + (p.lockDownload ? "" : "1") + '">Download: ' + (p.lockDownload ? "Locked until paid" : "Open") + '</button><button class="btn sm dng" data-x="rm">Remove from dashboard</button></div>' +
+        '</div>' +
+        '<div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" data-x="close">Close</button></div>'
+      );
+      bindPanel();
+    }).catch(function(e){ open_('<h3>Could not load</h3><p class="sub">' + esc(e.message) + '</p><button class="btn" data-x="close">Close</button>'); bindPanel(); });
+  }
+  function confirm_(title, text, yes, fn){ open_('<h3 style="margin:0 0 8px">' + title + '</h3><p class="sub">' + text + '</p><div class="row"><button class="btn acc" id="yes">' + yes + '</button><button class="btn" id="no">Cancel</button></div>'); $("#yes").onclick = fn; $("#no").onclick = refreshPanel; }
+  function upload(file){
+    if (!file) return; var id = cur;
+    function say(t){ var e = $("#upst"); if (e) { e.style.display = t ? "" : "none"; e.textContent = t || ""; } }
+    say("Starting…");
+    post({action: "uploadStart", projectId: id, name: file.name, type: file.type || "video/mp4", size: file.size, origin: location.origin}).then(function(j){
+      if (j.status !== "success") throw new Error(j.message || "Could not start upload");
+      return new Promise(function(ok, no){
+        var x = new XMLHttpRequest(); x.open("PUT", j.url); x.setRequestHeader("Content-Type", file.type || "video/mp4");
+        x.upload.onprogress = function(e){ if (e.lengthComputable) say("Uploading " + Math.round(e.loaded / e.total * 100) + "%"); };
+        x.onload = function(){ x.status < 300 ? ok() : no(new Error("Upload failed (" + x.status + ")")); };
+        x.onerror = function(){ no(new Error("Upload failed.")); }; x.send(file);
+      });
+    }).then(function(){ say("Adding…"); return post({action: "scan", projectId: id}); }).then(function(){ toast("Video uploaded. Press Send for review."); load(true); }).catch(function(e){ say(""); toast(e.message); });
+  }
+  function bindPanel(){
+    var fi = $("#md").querySelector("input[type=file]"); if (fi) fi.onchange = function(){ upload(fi.files[0]); };
+    Array.prototype.forEach.call($("#md").querySelectorAll("[data-x]"), function(b){ b.onclick = function(){ act(b); }; });
+  }
+  function act(b){
+    var x = b.getAttribute("data-x"), id = cur;
+    if (x === "close") return close_();
+    if (x === "scan") { toast("Checking Drive…"); return post({action: "scan", projectId: id}).then(function(j){ toast(j.added ? j.added + " new video(s) added" : "No new videos found."); load(true); }).catch(function(e){ toast(e.message); }); }
+    if (x === "copy") { var v = b.getAttribute("data-v"); return (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function(){ toast("Review link copied"); }).catch(function(){ toast("Select and copy the link"); }); }
+    if (x === "wa") return openUrl("https://wa.me/" + wa(b.getAttribute("data-ph")) + "?text=" + encodeURIComponent(b.getAttribute("data-m")));
+    if (x === "mail") return openUrl("mailto:" + b.getAttribute("data-em") + "?subject=" + encodeURIComponent("Video review: " + b.getAttribute("data-t")) + "&body=" + encodeURIComponent(b.getAttribute("data-m")));
+    if (x === "reopen") return post({action: "reopen", projectId: id}).then(function(){ load(true); }).catch(function(e){ toast(e.message); });
+    var sid = b.getAttribute("data-s");
+    var extra = {pub: [{action: "publish", sampleId: sid}, "Published to client page."], dl: [{action: "download", locked: !!b.getAttribute("data-l")}, "Saved"], resync: [{action: "resync"}, "Resent to CRM"]}[x];
+    if (extra) return post(Object.assign({projectId: id}, extra[0])).then(function(j){ toast(j.status === "success" ? extra[1] : j.message); load(true); }).catch(function(e){ toast(e.message); });
+    if (x === "del") return confirm_("Delete this sample?", "Removes it from Drive and hides it from the client.", "Yes, delete", function(){ post({action: "deleteSample", projectId: id, sampleId: sid}).then(function(j){ toast(j.method === "trashed" ? "Moved to Drive Trash" : "Deleted from Drive"); load(true); }).catch(function(e){ toast(e.message); }); });
+    if (x === "final") return confirm_("Set as final video?", "Keeps this video and deletes other drafts. Does not trigger an invoice.", "Yes, keep only this", function(){ post({action: "setFinal", projectId: id, sampleId: sid}).then(function(j){ toast("Final saved. " + (j.removed || 0) + " removed."); load(true); }).catch(function(e){ toast(e.message); }); });
+    if (x === "rm") return confirm_("Remove from dashboard?", "Drive files stay intact. The client link stops working.", "Yes, remove", function(){ post({action: "projectDelete", projectId: id}).then(function(){ close_(); load(true); }).catch(function(e){ toast(e.message); }); });
+  }
+  $("#gear").onclick = function(){
+    open_('<h3 style="margin:0 0 8px">Settings</h3><label>Web app URL<input id="u" value="' + esc(cfg.url) + '"></label><label>Access key<input id="k" type="password" value="' + esc(cfg.key) + '" autocomplete="off"></label><div class="row" style="margin-top:16px"><button class="btn acc" id="sv">Save</button><button class="btn" data-x="close">Close</button></div>');
+    $("#sv").onclick = function(){ cfg.url = $("#u").value.trim(); cfg.key = $("#k").value.trim(); save(); close_(); load.deep = 0; load(); };
+    bindPanel();
+  };
+  $("#ov").onclick = function(e){ if (e.target.id === "ov") close_(); };
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") close_(); });
+  function poll(){ if (!cfg.url || document.hidden || busy) return; busy = true; getJ("rev=1").then(function(j){ busy = false; if (j.rrev !== undefined && j.rrev !== lastR) load(true); else setSt("● Live", "ok"); }).catch(function(){ busy = false; setSt("Offline", "bad"); }); }
+  setInterval(poll, 30000); document.addEventListener("visibilitychange", function(){ if (!document.hidden) poll(); });
+  ["gesturestart", "gesturechange", "gestureend"].forEach(function(ev){ document.addEventListener(ev, function(e){ e.preventDefault(); }); });
+  render(); load();
+})();
+</script>
+</body>
+</html>
